@@ -2,7 +2,8 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Bar, BarChart, CartesianGrid, LabelList, XAxis } from 'recharts';
+import { cn } from '@/lib/utils';
+import { Bar, CartesianGrid, ComposedChart, LabelList, Line, XAxis, YAxis } from 'recharts';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 interface StackSeries {
@@ -31,6 +32,7 @@ interface Props {
 
     xAxisKey?: string;
     labelDataKey?: string;
+    className?: string;
 }
 
 export function ChartBarStackedDefault({
@@ -44,6 +46,7 @@ export function ChartBarStackedDefault({
     onSelectChange,
     xAxisKey = 'week',
     labelDataKey,
+    className,
 }: Props) {
     const chartConfig = series.reduce((acc, item) => {
         acc[item.key] = {
@@ -55,7 +58,7 @@ export function ChartBarStackedDefault({
     }, {} as ChartConfig);
 
     return (
-        <Card className="bg-sidebar">
+        <Card className="bg-sidebar flex h-full flex-col overflow-hidden">
             <CardHeader className="flex flex-row items-center gap-2 space-y-0 border-b py-5">
                 <div className="grid flex-1 gap-1">
                     <CardTitle className="text-xl font-bold">{title}</CardTitle>
@@ -78,11 +81,42 @@ export function ChartBarStackedDefault({
             </CardHeader>
 
             <CardContent>
-                <ChartContainer config={chartConfig} className="mx-auto h-70 w-full sm:h-auto">
-                    <BarChart accessibilityLayer data={chartData} margin={{ top: 12 }}>
+                <ChartContainer config={chartConfig} className={cn('mx-auto aspect-auto h-120 min-h-0 w-full', className)}>
+                    <ComposedChart accessibilityLayer data={chartData} margin={{ top: 12, right: 12 }}>
                         <CartesianGrid vertical={false} />
 
                         <XAxis dataKey={xAxisKey} tickLine={false} axisLine={false} />
+
+                        {/* Left axis - Finding count */}
+                        <YAxis yAxisId="count" tickLine={false} axisLine={false} />
+
+                        {/* Right axis - Percentage */}
+                        <YAxis
+                            yAxisId="percentage"
+                            orientation="right"
+                            domain={[0, 100]}
+                            tickLine={false}
+                            axisLine={false}
+                            tickFormatter={(value) => `${value}%`}
+                        />
+
+                        {/* Diagonal target line */}
+                        <Line
+                            yAxisId="percentage"
+                            type="monotone"
+                            dataKey="closing_rate"
+                            stroke="#ff7300"
+                            strokeWidth={3}
+                            dot={true}
+                            isAnimationActive={false}
+                        >
+                            <LabelList
+                                dataKey="closing_rate"
+                                position="top"
+                                formatter={(value: number) => `${value}%`}
+                                className="fill-foreground text-[10px] font-semibold"
+                            />
+                        </Line>
 
                         <ChartTooltip content={<ChartTooltipContent />} />
 
@@ -91,6 +125,7 @@ export function ChartBarStackedDefault({
                         {series.map((item, index) => (
                             <Bar
                                 key={item.key}
+                                yAxisId="count"
                                 dataKey={item.key}
                                 stackId="stack"
                                 fill={`var(--color-${item.key})`}
@@ -106,7 +141,7 @@ export function ChartBarStackedDefault({
                                 )}
                             </Bar>
                         ))}
-                    </BarChart>
+                    </ComposedChart>
                 </ChartContainer>
             </CardContent>
         </Card>

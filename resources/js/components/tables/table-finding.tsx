@@ -16,13 +16,14 @@ import {
     WorkCenter,
 } from '@/types';
 import { router } from '@inertiajs/react';
-import { Edit, Info, MoreHorizontalIcon, Trash2, Wrench } from 'lucide-react';
+import { ArchiveRestore, Edit, Info, MoreHorizontalIcon, Trash2, Wrench, X } from 'lucide-react';
 import { Dispatch, SetStateAction, useState } from 'react';
 import { ActionConfirm } from '../action-confirm';
 import { ActionFindingDialog } from '../action-finding-dialog';
 import ButtonAdd from '../button-add';
 import ButtonExport from '../button-export';
 import { DateRangePopover } from '../date-range-popover';
+import { DeleteFindingDialog } from '../delete-finding-dialog';
 import DialogFindingExportExcel from '../dialog-finding-export-excel';
 import EmptyIcon from '../empty-icon';
 import Filter from '../filter';
@@ -48,6 +49,7 @@ interface FindingTableProps {
     mode: 'standalone' | 'functional-location' | 'equipment';
     asset?: Equipment | FunctionalLocation;
     isArchived?: boolean;
+    isDeleted?: boolean;
     isMom?: boolean;
     findingTypeCode?: 'AUD' | 'ABN';
     findings: {
@@ -187,6 +189,7 @@ export default function TableFinding({
     asset,
     isMom = false,
     isArchived = false,
+    isDeleted = false,
     findingTypeCode,
     findings,
     findingClauses,
@@ -243,13 +246,78 @@ export default function TableFinding({
         }
     }
 
-    function handleDeletefinding(finding: Finding) {
+    function handleRestorefinding(finding: Finding) {
         if (isStandAlone(finding)) {
-            router.delete(route(`${getEndpointFromFinding(finding)}.destroy`, finding.id));
+            router.delete(route('findings.restore', finding.id));
+        }
+    }
+
+    function handleForceDeletefinding(finding: Finding) {
+        if (isStandAlone(finding)) {
+            router.delete(route('findings.force_delete', finding.id));
         }
     }
 
     const [exportDialog, setExportDialog] = useState<boolean>(false);
+
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+
+    function toggleUser(id: string, checked: boolean) {
+        setSelectedIds((previous) => {
+            const next = new Set(previous);
+
+            if (checked) {
+                next.add(id);
+            } else {
+                next.delete(id);
+            }
+
+            return next;
+        });
+    }
+
+    const pageIds = findings.data.map((finding) => finding.id);
+
+    const selectedOnPage = pageIds.filter((id) => selectedIds.has(`${id}`));
+
+    function togglePage(checked: boolean) {
+        setSelectedIds((previous) => {
+            const next = new Set(previous);
+
+            for (const id of pageIds) {
+                if (checked) {
+                    next.add(`${id}`);
+                } else {
+                    next.delete(`${id}`);
+                }
+            }
+
+            return next;
+        });
+    }
+    const allSelected = pageIds.length > 0 && selectedOnPage.length === pageIds.length;
+
+    const partiallySelected = selectedOnPage.length > 0 && !allSelected;
+
+    function clearSelection() {
+        setSelectedIds(new Set());
+    }
+
+    function handleBulkDeleteFindings() {
+        router.post(
+            route('abnormalities.bulk-delete'),
+            {
+                finding_ids: [...selectedIds],
+                force_delete: isDeleted,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    clearSelection();
+                },
+            },
+        );
+    }
 
     return (
         <>
@@ -305,11 +373,17 @@ export default function TableFinding({
                     {isMom ? (
                         <ButtonExport
                             tabIndex={4}
-                            onClick={() => (window.location.href = route('findings.mom.export'))}
+                            // onClick={() => (window.location.href = route('findings.mom.export'))}
+                            onClick={() => {
+                                const url = window.location;
+                                const params = new URLSearchParams(url.search);
+
+                                window.location.href = `${route('findings.mom.export')}?${params.toString()}`;
+                            }}
                             label="Export"
                             variant={'outline'}
                         />
-                    ) : (
+                    ) : !isDeleted ? (
                         <ButtonGroup>
                             {can.create_finding &&
                                 !isArchived &&
@@ -321,7 +395,7 @@ export default function TableFinding({
                                 ))}
                             <ButtonExport tabIndex={4} onClick={() => setExportDialog(true)} label="Export" variant={'outline'} />
                         </ButtonGroup>
-                    )}
+                    ) : null}
                 </div>
             )}
             {findings.data && findings.data.length > 0 ? (
@@ -330,6 +404,14 @@ export default function TableFinding({
                         <TableCaption className="pb-4 text-sm">{caption}</TableCaption>
                         <TableHeader>
                             <TableRow>
+                                {(isDeleted || findingTypeCode === 'ABN') && can.bulk_delete_finding && (
+                                    <TableHead className="text-muted-foreground w-12.5">
+                                        <Checkbox
+                                            checked={allSelected ? true : partiallySelected ? 'indeterminate' : false}
+                                            onCheckedChange={(checked) => togglePage(checked === true)}
+                                        />
+                                    </TableHead>
+                                )}
                                 <TableHead className="text-muted-foreground w-12.5">ID</TableHead>
                                 <TableHead className="text-muted-foreground w-12.5">#</TableHead>
                                 <TableHead className="text-muted-foreground">Area & Clause</TableHead>
@@ -338,187 +420,235 @@ export default function TableFinding({
                                 <TableHead className="text-muted-foreground min-w-50">Description</TableHead>
                                 <TableHead className="text-muted-foreground">Before</TableHead>
                                 <TableHead className="text-muted-foreground">After</TableHead>
-                                <TableHead className="text-muted-foreground hidden min-w-50 md:table-cell">Rectification Action</TableHead>
-                                <TableHead className="text-muted-foreground min-w-30">Created</TableHead>
+                                <TableHead className="text-muted-foreground hidden min-w-50 md:table-cell">
+                                    {!isDeleted ? 'Rectification Action' : 'Deleted Reason'}
+                                </TableHead>
+                                <TableHead className="text-muted-foreground min-w-30">{!isDeleted ? 'Created' : 'Deleted'}</TableHead>
                                 {isArchived && <TableHead className="text-muted-foreground min-w-30">Closed</TableHead>}
                                 <TableHead className="text-muted-foreground min-w-20">Dept.</TableHead>
                                 <TableHead className="text-muted-foreground"></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {findings.data?.map((finding: Finding) => (
-                                <TableRow
-                                    className={`${finding.inspector?.id === user?.id || finding.workCenter?.id === user?.work_center_id ? 'bg-green-200 dark:bg-green-900' : undefined} hover:bg-yellow-200 dark:hover:bg-orange-900`}
-                                    key={finding.id}
-                                >
-                                    <TableCell>{finding.id}</TableCell>
-                                    {can.close_finding ? (
-                                        <TableCell className="align-center">
-                                            <Checkbox
-                                                className={
-                                                    finding.status?.name.toLowerCase() === 'closed' ||
-                                                    (finding.gallery?.after && finding.gallery.after.length < 1)
-                                                        ? undefined
-                                                        : 'border-2 border-gray-400'
-                                                }
-                                                checked={finding.status?.name.toLowerCase() === 'closed'}
-                                                disabled={
-                                                    finding.status?.name.toLowerCase() === 'closed' ||
-                                                    (finding.gallery?.after && finding.gallery.after.length < 1)
-                                                }
-                                                onCheckedChange={(checked) => {
-                                                    if (checked) {
-                                                        handleCloseFinding(finding);
+                            {findings.data?.map((finding: Finding) => {
+                                const isSelected = selectedIds.has(`${finding.id}`);
+
+                                return (
+                                    <TableRow
+                                        className={`${finding.inspector?.id === user?.id || finding.workCenter?.id === user?.work_center_id ? 'bg-green-200 dark:bg-green-900' : undefined} hover:bg-yellow-200 dark:hover:bg-orange-900`}
+                                        key={finding.id}
+                                    >
+                                        {(isDeleted || findingTypeCode === 'ABN') && can.bulk_delete_finding && (
+                                            <TableCell>
+                                                <Checkbox
+                                                    checked={isSelected}
+                                                    onCheckedChange={(checked) => toggleUser(`${finding.id}`, checked === true)}
+                                                    aria-label={`Select ${user.name ?? user.email}`}
+                                                />
+                                            </TableCell>
+                                        )}
+                                        <TableCell>{finding.id}</TableCell>
+                                        {can.close_finding ? (
+                                            <TableCell className="align-center">
+                                                <Checkbox
+                                                    className={
+                                                        finding.status?.name.toLowerCase() === 'closed' ||
+                                                        (finding.gallery?.after && finding.gallery.after.length < 1)
+                                                            ? undefined
+                                                            : 'border-2 border-gray-400'
                                                     }
-                                                }}
-                                            />
-                                        </TableCell>
-                                    ) : (
-                                        <TableCell onClick={() => router.get(route(`${getEndpointFromFinding(finding)}.show`, finding.id))}>
-                                            <Info className="h-4 w-4 text-blue-500" />
-                                        </TableCell>
-                                    )}
-                                    <TableCell className="align-center">
-                                        <div className="flex flex-col gap-1">
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <span>{truncateText(finding.functionalLocation?.description ?? '', 20)}</span>
-                                                </TooltipTrigger>
-                                                <TooltipContent>{finding.functionalLocation?.code}</TooltipContent>
-                                            </Tooltip>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <div className="text-muted-foreground flex gap-2 text-xs">
-                                                        <span>{finding?.clause?.code}</span>
-                                                        {finding?.type?.name && (
-                                                            <>
-                                                                {' - '}
-                                                                <span>{finding?.type?.name}</span>
-                                                            </>
-                                                        )}
-                                                    </div>
-                                                </TooltipTrigger>
-                                                <TooltipContent>{finding?.clause?.description}</TooltipContent>
-                                            </Tooltip>
-                                        </div>
-                                    </TableCell>
-
-                                    <FindingStatusCell className="hidden md:table-cell" finding={finding} />
-
-                                    {!isArchived && <FindingPriorityAndDueDateCell className="hidden md:table-cell" finding={finding} />}
-
-                                    <FindingDescriptionCell finding={finding} />
-
-                                    <FindingBeforeCell finding={finding} setSelectedImage={setSelectedImage} />
-
-                                    <FindingAfterCell finding={finding} setSelectedImage={setSelectedImage} />
-
-                                    <TableCell className="align-center hidden md:table-cell">
-                                        <p className="text-xs text-wrap">{truncateText(finding.rectification_action ?? '', 100)}</p>
-                                    </TableCell>
-
-                                    <TableCell className="align-center text-xs">
-                                        <div className="grid grid-cols-1 gap-2">
-                                            <span>{truncateText(finding?.inspector?.name ?? 'N/A', 15)}</span>
-                                            <Tooltip>
-                                                <TooltipTrigger className="text-left">
-                                                    <span className="text-muted-foreground">{finding?.created_at ?? 'N/A'}</span>
-                                                </TooltipTrigger>
-                                                <TooltipContent>{finding?.created ?? '-'}</TooltipContent>
-                                            </Tooltip>
-                                        </div>
-                                    </TableCell>
-
-                                    {isArchived && (
-                                        <TableCell className="align-center text-xs">
-                                            <div className="grid grid-cols-1 gap-2">
-                                                <span>{truncateText(finding?.rectifier?.name ?? 'N/A', 15)}</span>
+                                                    checked={finding.status?.name.toLowerCase() === 'closed'}
+                                                    disabled={
+                                                        finding.status?.name.toLowerCase() === 'closed' ||
+                                                        (finding.gallery?.after && finding.gallery.after.length < 1)
+                                                    }
+                                                    onCheckedChange={(checked) => {
+                                                        if (checked) {
+                                                            handleCloseFinding(finding);
+                                                        }
+                                                    }}
+                                                />
+                                            </TableCell>
+                                        ) : (
+                                            <TableCell onClick={() => router.get(route(`${getEndpointFromFinding(finding)}.show`, finding.id))}>
+                                                <Info className="h-4 w-4 text-blue-500" />
+                                            </TableCell>
+                                        )}
+                                        <TableCell className="align-center">
+                                            <div className="flex flex-col gap-1">
                                                 <Tooltip>
-                                                    <TooltipTrigger className="text-left">
-                                                        <span className="text-muted-foreground">{finding?.closed_at ?? 'N/A'}</span>
+                                                    <TooltipTrigger asChild>
+                                                        <span>{truncateText(finding.functionalLocation?.description ?? '', 20)}</span>
                                                     </TooltipTrigger>
-                                                    <TooltipContent>{finding?.closed ?? '-'}</TooltipContent>
+                                                    <TooltipContent>{finding.functionalLocation?.code}</TooltipContent>
+                                                </Tooltip>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <div className="text-muted-foreground flex gap-2 text-xs">
+                                                            <span>{finding?.clause?.code}</span>
+                                                            {finding?.type?.name && (
+                                                                <>
+                                                                    {' - '}
+                                                                    <span>{finding?.type?.name}</span>
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>{finding?.clause?.description}</TooltipContent>
                                                 </Tooltip>
                                             </div>
                                         </TableCell>
-                                    )}
 
-                                    <TableCell className="align-center text-xs">
-                                        <div className="flex flex-col gap-1">
-                                            <Tooltip>
-                                                <TooltipTrigger className="truncate text-left text-xs">
-                                                    {truncateText(finding.department?.code ?? 'N/A', 15)}
-                                                </TooltipTrigger>
-                                                <TooltipContent>{finding.department?.name}</TooltipContent>
-                                            </Tooltip>
-                                            <Tooltip>
-                                                <TooltipTrigger className="text-muted-foreground truncate text-left text-xs">
-                                                    {truncateText(finding.workCenter?.name ?? 'N/A', 15)}
-                                                </TooltipTrigger>
-                                                <TooltipContent>{finding.workCenter?.code ?? 'N/A'}</TooltipContent>
-                                            </Tooltip>
-                                        </div>
-                                    </TableCell>
+                                        <FindingStatusCell className="hidden md:table-cell" finding={finding} />
 
-                                    {mode === 'standalone' ? (
-                                        <TableCell className="text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="size-8">
-                                                        <MoreHorizontalIcon />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    {finding.can?.show && (
-                                                        <DropdownMenuItem onClick={() => handleShowFinding(finding)}>
-                                                            <Info />
-                                                            Details
-                                                        </DropdownMenuItem>
-                                                    )}
+                                        {!isArchived && <FindingPriorityAndDueDateCell className="hidden md:table-cell" finding={finding} />}
 
-                                                    {finding.can?.update && (
-                                                        <DropdownMenuItem onClick={() => handleEditFinding(finding)}>
-                                                            <Edit />
-                                                            Edit
-                                                        </DropdownMenuItem>
-                                                    )}
+                                        <FindingDescriptionCell finding={finding} />
 
-                                                    {finding.status?.name.toLowerCase() != 'closed' && (
-                                                        <ActionFindingDialog finding={finding}>
-                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                                <Wrench />
-                                                                Resolve
-                                                            </DropdownMenuItem>
-                                                        </ActionFindingDialog>
-                                                    )}
+                                        <FindingBeforeCell finding={finding} setSelectedImage={setSelectedImage} />
 
-                                                    {finding.can?.delete && (
-                                                        <ActionConfirm
-                                                            action={() => handleDeletefinding(finding)}
-                                                            title="Delete Finding"
-                                                            description="Are you sure? This will permanently delete the finding and its images from the storage."
-                                                        >
-                                                            <DropdownMenuItem
-                                                                onSelect={(e) => e.preventDefault()}
-                                                                className="text-red-600 focus:bg-red-50 focus:text-red-700"
-                                                            >
-                                                                <Trash2 className="h-4 w-4 text-red-500 focus:text-red-800" />
-                                                                Delete
-                                                            </DropdownMenuItem>
-                                                        </ActionConfirm>
-                                                    )}
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                        <FindingAfterCell finding={finding} setSelectedImage={setSelectedImage} />
+
+                                        <TableCell className="align-center hidden md:table-cell">
+                                            <p className="text-xs text-wrap">
+                                                {truncateText((!isDeleted ? finding.rectification_action : finding.deleted_reason) ?? '', 100)}
+                                            </p>
                                         </TableCell>
-                                    ) : (
-                                        <TableCell className="text-right">
-                                            <Button onClick={() => handleShowFinding(finding)} variant="ghost" size="icon" className="size-8">
-                                                <Info />
-                                            </Button>
+
+                                        <TableCell className="align-center text-xs">
+                                            <div className="grid grid-cols-1 gap-2">
+                                                <span>
+                                                    {truncateText((!isDeleted ? finding?.inspector?.name : finding?.deletedBy?.name) ?? 'N/A', 15)}
+                                                </span>
+                                                <Tooltip>
+                                                    <TooltipTrigger className="text-left">
+                                                        <span className="text-muted-foreground">
+                                                            {(!isDeleted ? finding?.created_at : finding?.deleted_at) ?? 'N/A'}
+                                                        </span>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>{finding?.created ?? '-'}</TooltipContent>
+                                                </Tooltip>
+                                            </div>
                                         </TableCell>
-                                    )}
-                                </TableRow>
-                            ))}
+
+                                        {isArchived && (
+                                            <TableCell className="align-center text-xs">
+                                                <div className="grid grid-cols-1 gap-2">
+                                                    <span>{truncateText(finding?.rectifier?.name ?? 'N/A', 15)}</span>
+                                                    <Tooltip>
+                                                        <TooltipTrigger className="text-left">
+                                                            <span className="text-muted-foreground">{finding?.closed_at ?? 'N/A'}</span>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>{finding?.closed ?? '-'}</TooltipContent>
+                                                    </Tooltip>
+                                                </div>
+                                            </TableCell>
+                                        )}
+
+                                        <TableCell className="align-center text-xs">
+                                            <div className="flex flex-col gap-1">
+                                                <Tooltip>
+                                                    <TooltipTrigger className="truncate text-left text-xs">
+                                                        {truncateText(finding.department?.code ?? 'N/A', 15)}
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>{finding.department?.name}</TooltipContent>
+                                                </Tooltip>
+                                                <Tooltip>
+                                                    <TooltipTrigger className="text-muted-foreground truncate text-left text-xs">
+                                                        {truncateText(finding.workCenter?.name ?? 'N/A', 15)}
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>{finding.workCenter?.code ?? 'N/A'}</TooltipContent>
+                                                </Tooltip>
+                                            </div>
+                                        </TableCell>
+
+                                        {mode === 'standalone' ? (
+                                            <TableCell className="text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="size-8">
+                                                            <MoreHorizontalIcon />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        {finding.can?.show && (
+                                                            <DropdownMenuItem onClick={() => handleShowFinding(finding)}>
+                                                                <Info />
+                                                                Details
+                                                            </DropdownMenuItem>
+                                                        )}
+
+                                                        {!isDeleted ? (
+                                                            <>
+                                                                {finding.can?.update && (
+                                                                    <DropdownMenuItem onClick={() => handleEditFinding(finding)}>
+                                                                        <Edit />
+                                                                        Edit
+                                                                    </DropdownMenuItem>
+                                                                )}
+
+                                                                {finding.status?.name.toLowerCase() != 'closed' && (
+                                                                    <ActionFindingDialog finding={finding}>
+                                                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                                            <Wrench />
+                                                                            Resolve
+                                                                        </DropdownMenuItem>
+                                                                    </ActionFindingDialog>
+                                                                )}
+
+                                                                {finding.can?.delete && (
+                                                                    <DeleteFindingDialog finding={finding} mode={mode}>
+                                                                        <DropdownMenuItem
+                                                                            onSelect={(e) => e.preventDefault()}
+                                                                            className="text-red-600 focus:bg-red-50 focus:text-red-700"
+                                                                        >
+                                                                            <Trash2 className="h-4 w-4 text-red-500 focus:text-red-800" />
+                                                                            Delete
+                                                                        </DropdownMenuItem>
+                                                                    </DeleteFindingDialog>
+                                                                )}
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <ActionConfirm
+                                                                    action={() => handleRestorefinding(finding)}
+                                                                    title="Restore Finding"
+                                                                    description="Are you sure? This action will restored from deleted finding."
+                                                                    actionLabel="Restore"
+                                                                >
+                                                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                                        <ArchiveRestore className="h-4 w-4" />
+                                                                        Restore
+                                                                    </DropdownMenuItem>
+                                                                </ActionConfirm>
+                                                                <ActionConfirm
+                                                                    action={() => handleForceDeletefinding(finding)}
+                                                                    title="Delete Finding"
+                                                                    description="Are you sure? This will permanently delete the finding and its images from the storage."
+                                                                >
+                                                                    <DropdownMenuItem
+                                                                        onSelect={(e) => e.preventDefault()}
+                                                                        className="text-red-600 focus:bg-red-50 focus:text-red-700"
+                                                                    >
+                                                                        <Trash2 className="h-4 w-4 text-red-500 focus:text-red-800" />
+                                                                        Delete
+                                                                    </DropdownMenuItem>
+                                                                </ActionConfirm>
+                                                            </>
+                                                        )}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </TableCell>
+                                        ) : (
+                                            <TableCell className="text-right">
+                                                <Button onClick={() => handleShowFinding(finding)} variant="ghost" size="icon" className="size-8">
+                                                    <Info />
+                                                </Button>
+                                            </TableCell>
+                                        )}
+                                    </TableRow>
+                                );
+                            })}
                         </TableBody>
                     </Table>
                 </div>
@@ -542,6 +672,27 @@ export default function TableFinding({
             />
 
             {selectedImage && <Lightbox image={selectedImage} onClose={() => setSelectedImage(null)} />}
+
+            {selectedIds.size > 0 && (
+                <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
+                    <div className="bg-background flex items-center gap-3 rounded-xl border px-4 py-3 shadow-xl">
+                        <span className="text-sm font-medium whitespace-nowrap">{selectedIds.size} selected</span>
+
+                        <div className="bg-border h-5 w-px" />
+
+                        <ActionConfirm action={handleBulkDeleteFindings} actionLabel="Delete All">
+                            <Button size="sm" className="bg-red-500 text-white hover:bg-red-600">
+                                <Trash2 className="size-4" />
+                                Delete
+                            </Button>
+                        </ActionConfirm>
+
+                        <Button variant="ghost" size="icon" className="size-8" aria-label="Clear selection" onClick={clearSelection}>
+                            <X className="size-4" />
+                        </Button>
+                    </div>
+                </div>
+            )}
         </>
     );
 }

@@ -5,11 +5,17 @@ namespace App\Http\Controllers;
 use App\Exports\FindingExport;
 use App\Http\Requests\Finding\Abnormality\StoreAbnormalityRequest;
 use App\Http\Requests\Finding\Abnormality\UpdateAbnormalityRequest;
+use App\Http\Requests\Finding\BulkDeleteFindingsRequest;
 use App\Models\Finding;
 use App\Models\FindingType;
+use Error;
+use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
+use Throwable;
 
 class AbnormalityController extends FindingController
 {
@@ -108,16 +114,16 @@ class AbnormalityController extends FindingController
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
         $finding = Finding::findOrFail($id);
 
         try {
-            $this->delete($finding);
+            $this->delete($request, $finding);
 
             return back()->with('message', [
                 'type' => 'success',
-                'description' => 'Abnormality and photos deleted successfully.',
+                'description' => 'Finding deleted successfully.',
             ]);
         } catch (\Throwable $e) {
             return back()->with('message', [
@@ -139,5 +145,86 @@ class AbnormalityController extends FindingController
         ];
 
         return Excel::download(new FindingExport($filters), 'Abnormalities_Reports_' . now()->format('Ymd_His') . '.xlsx');
+    }
+
+    public function bulkDelete(BulkDeleteFindingsRequest $request)
+    {
+        Gate::authorize('bulkDelete');
+
+        $validated = $request->validated();
+
+        $ids = $validated['finding_ids'];
+        $forceDelete = $validated['force_delete'] ?? false;
+
+        try {
+            DB::transaction(function () use ($ids, $forceDelete) {
+                $findings = Finding::withTrashed()
+                    ->whereIn('id', $ids)
+                    ->get();
+
+                // Ensure all submitted IDs exist.
+                if ($findings->count() !== count($ids)) {
+                    throw new Exception('Some findings could not be found.');
+                }
+
+                foreach ($findings as $finding) {
+                    if ($forceDelete) {
+                        // Only allow permanent deletion of trashed findings.
+                        if (!$finding->trashed()) {
+                            throw new Exception(
+                                'Only deleted findings can be permanently deleted.'
+                            );
+                        }
+
+                        Gate::authorize('forceDelete', $finding);
+
+                        $directoryPath = 'images/findings/' . $finding->id;
+
+                        $finding->images()->delete();
+
+                        $finding->forceDelete();
+
+                        // Delete physical files after successful database commit.
+                        DB::afterCommit(function () use ($directoryPath) {
+                            if (Storage::disk('public')->exists($directoryPath)) {
+                                Storage::disk('public')->deleteDirectory($directoryPath);
+                            }
+                        });
+                    } else {
+                        // Only allow soft deletion of active findings.
+                        if ($finding->trashed()) {
+                            throw new Exception(
+                                'Some findings have already been deleted.'
+                            );
+                        }
+
+                        Gate::authorize('delete', $finding);
+
+                        $finding->update([
+                            'deleted_by' => auth()->id(),
+                            'deleted_reason' => 'Bulk deletion',
+                        ]);
+
+                        $finding->delete();
+                    }
+                }
+            });
+
+            return back()->with('message', [
+                'type' => 'success',
+                'description' => $forceDelete
+                    ? 'Findings permanently deleted successfully.'
+                    : 'Findings deleted successfully.',
+            ]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('message', [
+                'type' => 'error',
+                'description' => $forceDelete
+                    ? 'Failed to permanently delete findings.'
+                    : 'Failed to delete findings.',
+            ]);
+        }
     }
 }
