@@ -35,6 +35,7 @@ class DatabaseSeeder extends Seeder
             FindingPrioritySeeder::class,
             CauseCodeSeeder::class,
             FindingSeeder::class,
+            ShiftSeeder::class,
         ]);
     }
 }
