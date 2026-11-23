@@ -417,6 +417,21 @@ export const DEFAULT_STRINGS: Record<string, UIEntry> = {
         },
     },
 
+    WORK_ORDER: {
+        label: 'Work Order',
+        plural: 'Work Orders',
+        description:
+            'Tracks and manages scheduled maintenance, repairs, and operational tasks assigned to keep equipment running safely and efficiently.',
+        create: {
+            header: 'Create Work Order',
+            description: 'Create a new work order to assign and track maintenance, repair, or inspection tasks for equipment.',
+        },
+        edit: {
+            header: 'Edit Work Order',
+            description: 'Update the task details, assignment, status, or completion notes of an existing work order.',
+        },
+    },
+
     INSPECTION_AIR_CONDITIONER: {
         label: 'AC Inspection',
         plural: 'AC Inspections',

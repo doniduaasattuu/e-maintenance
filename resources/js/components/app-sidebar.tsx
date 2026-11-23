@@ -18,6 +18,7 @@ import {
     Sparkles,
     TextSearch,
     Users2,
+    Wrench,
 } from 'lucide-react';
 import AppLogo from './app-logo';
 
@@ -165,6 +166,12 @@ const mainNavItems: NavItem[] = [
                 permission: 'index_finding',
             },
         ],
+    },
+    {
+        title: strings?.WORK_ORDER?.label ?? 'Work Order',
+        href: route('work-orders.index'),
+        icon: Wrench,
+        permission: 'index_workorder',
     },
     {
         title: strings?.IMPROVEMENT?.label ?? 'Improvement',

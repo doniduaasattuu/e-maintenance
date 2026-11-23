@@ -35,6 +35,7 @@ require __DIR__ . '/users.php';
 require __DIR__ . '/settings.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/improvements.php';
+require __DIR__ . '/work-orders.php';
 
 Route::fallback(function () {
     return abort(404);

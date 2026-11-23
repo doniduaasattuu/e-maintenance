@@ -57,6 +57,11 @@ class Department extends Model
 
     public function improvements(): HasMany
     {
-        return $this->hasMany(Improvement::class);
+        return $this->hasMany(Improvement::class, 'department_id', 'id');
+    }
+
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class, 'department_id', 'id');
     }
 }

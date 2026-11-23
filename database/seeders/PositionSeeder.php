@@ -44,6 +44,13 @@ class PositionSeeder extends Seeder
             ],
         ];
 
-        collect($positions)->each(fn($p) => Position::create($p));
+        foreach ($positions as $index => $position) {
+            Position::updateOrCreate(
+                ['code' => $position['code']],
+                [
+                    'name' => $position['name'],
+                ]
+            );
+        }
     }
 }

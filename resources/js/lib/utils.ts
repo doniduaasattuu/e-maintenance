@@ -8,12 +8,15 @@ export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
 }
 
-export function cfl(word: string): string {
-    const firstLetter = word.charAt(0);
-    const firstLetterCap = firstLetter.toUpperCase();
-    const remainingLetters = word.slice(1);
-    const capitalizedWord = firstLetterCap + remainingLetters;
-    return capitalizedWord;
+export function cfl(word: string, toLower = false): string {
+    if (!word) return '';
+
+    const chars = Array.from(word);
+    const [first, ...rest] = chars;
+    const head = first.toUpperCase();
+    const tail = toLower ? rest.join('').toLowerCase() : rest.join('');
+
+    return head + tail;
 }
 
 export function strTitle(str: string) {

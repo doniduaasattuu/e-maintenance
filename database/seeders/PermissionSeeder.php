@@ -50,6 +50,12 @@ class PermissionSeeder extends Seeder
             'ImprovementStatus',
             'Improvement',
             'ImprovementImage',
+            'WorkOrderStatus',
+            'WorkOrderPriority',
+            'Shift',
+            'WorkOrder',
+            'WorkOrderLog',
+            'WorkOrderImage',
         ];
 
         $this->generatePermissions($models);

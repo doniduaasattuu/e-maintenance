@@ -19,7 +19,7 @@ class ShiftResource extends JsonResource
             'name' => $this->name,
             'start_time' => $this->start_time,
             'end_time' => $this->end_time,
-            'time' => $this->getTime(),
+            'time' => $this->get_time,
             'description' => $this->description,
             'created_at' => $this->created_at?->toFormattedDateString(),
             'updated_at' => $this->updated_at?->toFormattedDateString(),

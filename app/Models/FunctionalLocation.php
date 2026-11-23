@@ -73,4 +73,9 @@ class FunctionalLocation extends Model
     {
         return $this->hasMany(Improvement::class, 'functional_location_id', 'id');
     }
+
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class, 'functional_location_id', 'id');
+    }
 }

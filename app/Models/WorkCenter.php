@@ -49,4 +49,9 @@ class WorkCenter extends Model
     {
         return $this->hasMany(Finding::class, 'work_center_id', 'id');
     }
+
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class, 'work_center_id', 'id');
+    }
 }

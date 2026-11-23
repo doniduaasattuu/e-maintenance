@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Shift extends Model
 {
@@ -18,8 +20,15 @@ class Shift extends Model
         'description',
     ];
 
-    public function getTime(): String
+    protected function getTime(): Attribute
     {
-        return $this->start_time . ':' . $this->end_time;
+        return Attribute::make(
+            get: fn(mixed $value, array $attributes) => (substr($attributes['start_time'], 0, 5) ?? '') . '-' . (substr($attributes['end_time'], 0, 5) ?? ''),
+        );
+    }
+
+    public function logs(): HasMany
+    {
+        return $this->hasMany(WorkOrderLog::class, 'shift_id', 'id');
     }
 }

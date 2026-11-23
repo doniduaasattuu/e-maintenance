@@ -83,7 +83,24 @@ class DepartmentSeeder extends Seeder
             ],
         ];
 
-        collect($electricals)->each(fn($e) => Department::create($e));
-        collect($mechanicals)->each(fn($e) => Department::create($e));
+        foreach ($electricals as $index => $electrical) {
+            Department::updateOrCreate(
+                ['code' => $electrical['code']],
+                [
+                    'division_id' => $eng->id,
+                    'name' => $electrical['name'],
+                ]
+            );
+        }
+
+        foreach ($mechanicals as $index => $mechanical) {
+            Department::updateOrCreate(
+                ['code' => $mechanical['code']],
+                [
+                    'division_id' => $eng->id,
+                    'name' => $mechanical['name'],
+                ]
+            );
+        }
     }
 }

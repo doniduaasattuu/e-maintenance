@@ -174,4 +174,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(Improvement::class, 'created_by', 'id');
     }
+
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class, 'reported_by', 'id');
+    }
+
+    public function workOrderLogs(): HasMany
+    {
+        return $this->hasMany(WorkOrderLog::class, 'recorded_by', 'id');
+    }
 }

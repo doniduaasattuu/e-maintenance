@@ -34,6 +34,15 @@ class ShiftSeeder extends Seeder
             ],
         ];
 
-        collect($shifts)->each(fn($s) => Shift::create($s));
+        foreach ($shifts as $index => $shift) {
+            Shift::updateOrCreate(
+                ['name' => $shift['name']],
+                [
+                    'start_time' => $shift['start_time'],
+                    'end_time' => $shift['end_time'],
+                    'description' => $shift['description'],
+                ]
+            );
+        }
     }
 }

@@ -6,10 +6,12 @@ use App\Models\Finding;
 use App\Models\Improvement;
 use App\Models\Repository;
 use App\Models\User;
+use App\Models\WorkOrder;
 use App\Policies\FindingPolicy;
 use App\Policies\ImprovementPolicy;
 use App\Policies\RepositoryPolicy;
 use App\Policies\RolePolicy;
+use App\Policies\WorkOrderPolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -47,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Finding::class, FindingPolicy::class);
         Gate::policy(Repository::class, RepositoryPolicy::class);
         Gate::policy(Improvement::class, ImprovementPolicy::class);
+        Gate::policy(WorkOrder::class, WorkOrderPolicy::class);
 
         Relation::enforceMorphMap([
             'USER' => 'App\Models\User',

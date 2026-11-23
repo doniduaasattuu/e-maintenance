@@ -24,6 +24,13 @@ class DivisionSeeder extends Seeder
             ],
         ];
 
-        collect($divisions)->each(fn($d) => Division::create($d));
+        foreach ($divisions as $index => $division) {
+            Division::updateOrCreate(
+                ['code' => $division['code']],
+                [
+                    'name' => $division['name'],
+                ]
+            );
+        }
     }
 }

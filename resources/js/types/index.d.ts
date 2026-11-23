@@ -618,3 +618,113 @@ export interface ImprovementImage {
     created_at: string;
     updated_at: string;
 }
+
+export interface WorkOrderStatus {
+    id: number;
+    code: string;
+    name: string;
+    description: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface WorkOrderPriority {
+    id: number;
+    code: string;
+    name: string;
+    sla_resolution_hours: number | null;
+    description: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface Shift {
+    id: number;
+    name: string;
+    start_time: string;
+    end_time: string;
+    time: string;
+    description: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface WorkOrder {
+    id: number;
+    work_order_no: string;
+    title: string;
+    description: string | null;
+    work_order_status_id: number | null;
+    work_order_priority_id: number | null;
+    department_id: number | null;
+    work_center_id: number | null;
+    equipment_id: number | null;
+    functional_location_id: number | null;
+    reported_by: number;
+    reported_at: string;
+    completed_at: string | null;
+    created_at: string | null;
+    updated_at: string | null;
+    deleted_at: string | null;
+
+    status?: WorkOrderStatus | null;
+    priority?: WorkOrderPriority | null;
+    department?: Department | null;
+    workCenter?: WorkCenter | null;
+    equipment?: Equipment | null;
+    functionalLocation?: FunctionalLocation | null;
+    reporter?: User | null;
+    logs?: WorkOrderLog[] | [] | null;
+    images?: WorkOrderImage[] | null;
+    statusHistories?: WorkOrderStatusHistory[] | null;
+}
+
+export interface WorkOrderLog {
+    id: number;
+    work_order_id: number;
+    shift_id: number;
+    recorded_by: number;
+    activity_date: string;
+    cause: string;
+    action_taken: string;
+    notes: string;
+    created_at: string;
+    updated_at: string;
+
+    workOrder: WorkOrder | null;
+    shift: Shift | null;
+    recorder: User;
+    technicians: User[] | null;
+    images: WorkOrderImage[] | null;
+}
+
+export interface WorkOrderImage {
+    id: number;
+    work_order_id: number;
+    work_order_log_id: number;
+    path: string;
+    category: string;
+    original_name: string | null;
+    uploaded_by: number;
+    created_at: string | null;
+    updated_at: string | null;
+
+    workOrder?: WorkOrder | null;
+    workOrderLog?: WorkOrderLog | null;
+    uploader?: User | null;
+}
+
+export interface WorkOrderStatusHistory {
+    id: number;
+    work_order_id: number;
+    from_status_id: number;
+    to_status_id: number;
+    changed_by: number;
+    note: string | null;
+    created_at: string | null;
+
+    workOrder?: WorkOrder | null;
+    fromStatus?: WorkOrderStatus | null;
+    toStatus?: WorkOrderStatus | null;
+    editor?: User | null;
+}

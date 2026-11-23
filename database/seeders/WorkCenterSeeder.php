@@ -172,6 +172,13 @@ class WorkCenterSeeder extends Seeder
             ],
         ];
 
-        collect($work_centers)->each(fn($w) => WorkCenter::create($w));
+        foreach ($work_centers as $index => $work_center) {
+            WorkCenter::updateOrCreate(
+                ['code' => $work_center['code']],
+                [
+                    'name' => $work_center['name'],
+                ]
+            );
+        }
     }
 }
