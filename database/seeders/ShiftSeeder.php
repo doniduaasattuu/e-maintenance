@@ -16,21 +16,27 @@ class ShiftSeeder extends Seeder
         $shifts = [
             [
                 'name' => 'Shift 1',
-                'start_time' => "00:00",
-                'end_time' => "08:00",
+                'start_time' => '00:00',
+                'end_time' => '08:00',
                 'description' => 'Work begins at 00:00 WIB and ends at 08:00 WIB, with a 1-hour break from 04:00 WIB to 05:00 WIB.',
             ],
             [
                 'name' => 'Shift 2',
-                'start_time' => "08:00",
-                'end_time' => "16:00",
+                'start_time' => '08:00',
+                'end_time' => '16:00',
                 'description' => 'Work begins at 08:00 WIB and ends at 16:00 WIB, with a 1-hour break from 12:00 WIB to 13:00 WIB.',
             ],
             [
                 'name' => 'Shift 3',
-                'start_time' => "16:00",
-                'end_time' => "24:00",
-                'description' => 'Work begins at 16:00 WIB and ends at 24:00 WIB, with a 1-hour break from 18:00 WIB to 19:00 WIB.',
+                'start_time' => '16:00',
+                'end_time' => '00:00',
+                'description' => 'Work begins at 16:00 WIB and ends at 00:00 WIB, with a 1-hour break from 18:00 WIB to 19:00 WIB.',
+            ],
+            [
+                'name' => 'Non Shift',
+                'start_time' => '08:00',
+                'end_time' => '16:00',
+                'description' => 'Work begins at 08:00 WIB and ends at 16:00 WIB, with a 1-hour break from 12:00 WIB to 13:00 WIB.',
             ],
         ];
 

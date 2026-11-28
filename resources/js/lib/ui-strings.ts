@@ -417,18 +417,20 @@ export const DEFAULT_STRINGS: Record<string, UIEntry> = {
         },
     },
 
-    WORK_ORDER: {
-        label: 'Work Order',
-        plural: 'Work Orders',
+    UNPLANNED_REPORT: {
+        label: 'Unplanned Report',
+        plural: 'Unplanned Reports',
         description:
-            'Tracks and manages scheduled maintenance, repairs, and operational tasks assigned to keep equipment running safely and efficiently.',
+            'Records and tracks unplanned maintenance activities, repairs, and troubleshooting performed by Electrical and Instrumental Maintenance personnel for future evaluation and analysis.',
         create: {
-            header: 'Create Work Order',
-            description: 'Create a new work order to assign and track maintenance, repair, or inspection tasks for equipment.',
+            header: 'Create Unplanned Report',
+            description:
+                'Record an unplanned maintenance activity, including equipment details, work category, priority, shift, technicians involved, and work documentation.',
         },
         edit: {
-            header: 'Edit Work Order',
-            description: 'Update the task details, assignment, status, or completion notes of an existing work order.',
+            header: 'Edit Unplanned Report',
+            description:
+                'Update the unplanned maintenance report details, work activities, technicians involved, status, and supporting documentation.',
         },
     },
 

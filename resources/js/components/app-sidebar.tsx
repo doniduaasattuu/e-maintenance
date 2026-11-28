@@ -168,10 +168,10 @@ const mainNavItems: NavItem[] = [
         ],
     },
     {
-        title: strings?.WORK_ORDER?.label ?? 'Work Order',
-        href: route('work-orders.index'),
+        title: strings?.UNPLANNED_REPORT?.label ?? 'Unplanned Report',
+        href: route('unplanned-reports.index'),
         icon: Wrench,
-        permission: 'index_workorder',
+        permission: 'index_unplannedreport',
     },
     {
         title: strings?.IMPROVEMENT?.label ?? 'Improvement',

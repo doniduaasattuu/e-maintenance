@@ -20,11 +20,9 @@ use App\Models\FindingType;
 use App\Models\FunctionalLocation;
 use App\Models\WorkCenter;
 use App\Traits\HasPerPagePreference;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 abstract class FindingController extends Controller

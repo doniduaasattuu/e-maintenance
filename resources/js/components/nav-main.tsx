@@ -61,7 +61,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                                             isActive={isActive}
                                                             className={`${isActive ? 'font-medium' : undefined}`}
                                                         >
-                                                            <Link href={subItem.href}>
+                                                            <Link href={subItem.href} prefetch>
                                                                 {finding == 'audits' && auditOpen > 0 ? (
                                                                     <>
                                                                         {subItem.title}
@@ -99,7 +99,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                 }
                                 tooltip={{ children: item.title }}
                             >
-                                <Link href={item.href}>
+                                <Link href={item.href} prefetch>
                                     {item.icon && <item.icon />}
                                     <span>{item.title}</span>
                                 </Link>

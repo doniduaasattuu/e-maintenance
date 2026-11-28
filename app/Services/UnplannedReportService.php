@@ -1,0 +1,387 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\UnplannedReport;
+use App\Models\UnplannedReportActivity;
+use App\Models\UnplannedReportImage;
+use App\Models\UnplannedReportStatus;
+use App\Models\UnplannedReportStatusHistory;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Throwable;
+
+class UnplannedReportService
+{
+    protected string $disk = 'public';
+    protected string $storagePath = 'unplanned-reports';
+
+    protected function getStatusByCode(string $code): UnplannedReportStatus
+    {
+        return UnplannedReportStatus::where('code', $code)->firstOrFail();
+    }
+
+    protected function generateUnplannedReportNo(): string
+    {
+        do {
+            $number = sprintf(
+                'UPR-%s-%s',
+                now()->format('Ym'),
+                Str::upper(Str::random(6))
+            );
+        } while (
+            UnplannedReport::withTrashed()
+            ->where('report_no', $number)
+            ->exists()
+        );
+
+        return $number; // UPR-202611-ABC123
+    }
+
+    public function create(array $data, int $actorId): UnplannedReport
+    {
+        $storedImages = [];
+
+        try {
+            return DB::transaction(function () use ($data, $actorId, $storedImages) {
+                /*
+            |--------------------------------------------------------------------------
+            | 1. Create Unplanned Report
+            |--------------------------------------------------------------------------
+            */
+                $status = UnplannedReportStatus::where(
+                    'code',
+                    $data['mark_as_completed'] ? 'COMPLETED' : 'IN_PROGRESS',
+                )->firstOrFail();
+
+                $unplannedReport = UnplannedReport::create([
+                    'report_no' => $this->generateUnplannedReportNo(),
+                    'title' => $data['title'],
+                    'description' => $data['description'] ?? null,
+                    'unplanned_report_category_id' => $data['unplanned_report_category_id'],
+                    'unplanned_report_priority_id' => $data['unplanned_report_priority_id'],
+                    'unplanned_report_status_id' => $status->id,
+                    'department_id' => $data['department_id'] ?? null,
+                    'work_center_id' => $data['work_center_id'] ?? null,
+                    'equipment_id' => $data['equipment_id'] ?? null,
+                    'functional_location_id' => $data['functional_location_id'] ?? null,
+                    'reported_by' => $actorId,
+                    'reported_at' => now(),
+                    'completed_at' => $data['mark_as_completed']
+                        ? now()
+                        : null,
+                ]);
+
+                /*
+            |--------------------------------------------------------------------------
+            | 2. Create Initial Activity
+            |--------------------------------------------------------------------------
+            */
+
+                $activity = $unplannedReport->activities()->create([
+                    'shift_id' => $data['shift_id'],
+                    'recorded_by' => $actorId,
+                    'activity_date' => Carbon::parse($data['activity_date'])->setTimeFrom(now()),
+                    'cause' => $data['cause'] ?? null,
+                    'action_taken' => $data['action_taken'],
+                    'notes' => $data['notes'] ?? null,
+                ]);
+
+                $this->recordStatusHistory(
+                    unplannedReport: $unplannedReport,
+                    fromStatusId: null,
+                    toStatusId: $status->id,
+                    actorId: $actorId,
+                    note: 'Unplanned report created.',
+                );
+
+                /*
+            |--------------------------------------------------------------------------
+            | 3. Sync Technicians
+            |--------------------------------------------------------------------------
+            */
+
+                $this->syncTechnicians(
+                    activity: $activity,
+                    technicianIds: $data['technician_ids'] ?? [],
+                );
+
+                /*
+            |--------------------------------------------------------------------------
+            | 4. Store Images
+            |--------------------------------------------------------------------------
+            */
+
+                if (request()->hasFile('images')) {
+                    foreach (request()->file('images') as $image) {
+                        $path = $image->store('images/' . $this->storagePath . '/' . $unplannedReport->id, 'public');
+
+                        if (!$path) {
+                            throw new \RuntimeException(
+                                'Failed to upload unplanned report image.'
+                            );
+                        }
+
+                        $storedImages[] = $path;
+
+                        UnplannedReportImage::create([
+                            'unplanned_report_id' => $unplannedReport->id,
+                            'unplanned_report_activity_id' => $activity->id,
+                            'path' => $path,
+                            'category' => null,
+                            'uploaded_by' => $actorId,
+                            'original_name' => $image->getClientOriginalName(),
+                        ]);
+                    }
+                }
+
+                /*
+            |--------------------------------------------------------------------------
+            | 5. Return Report
+            |--------------------------------------------------------------------------
+            */
+
+                return $unplannedReport->load([
+                    'category',
+                    'department',
+                    'workCenter',
+                    'equipment',
+                    'functionalLocation',
+                    'reporter',
+                    'activities.shift',
+                    'activities.recorder',
+                    'activities.technicians',
+                    'activities.images',
+                ]);
+            });
+        } catch (Throwable $exception) {
+            /*
+        |--------------------------------------------------------------------------
+        | Cleanup Uploaded Files When Transaction Fails
+        |--------------------------------------------------------------------------
+        */
+
+            if (!empty($storedImages)) {
+                Storage::disk($this->disk)->delete($storedImages);
+            }
+
+            throw $exception;
+        }
+    }
+
+    public function update(UnplannedReport $unplannedReport, array $data): UnplannedReport
+    {
+        $allowedFields = [
+            'title',
+            'description',
+            'unplanned_report_priority_id',
+            'department_id',
+            'work_center_id',
+            'equipment_id',
+            'functional_location_id',
+        ];
+
+        $unplannedReport->update(Arr::only($data, $allowedFields));
+
+        return $unplannedReport->refresh()->load([
+            'status',
+            'priority',
+            'reporter',
+        ]);
+    }
+
+    public function delete(UnplannedReport $unplannedReport): bool
+    {
+        return DB::transaction(function () use ($unplannedReport) {
+            return (bool) $unplannedReport->delete();
+        });
+    }
+
+    public function restore(UnplannedReport $unplannedReport): bool
+    {
+        if (! $unplannedReport->trashed()) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($unplannedReport) {
+            return (bool) $unplannedReport->restore();
+        });
+    }
+
+    public function forceDelete(UnplannedReport $unplannedReport): bool
+    {
+        if (! $unplannedReport->trashed()) {
+            throw new \RuntimeException(
+                'Only deleted work orders can be permanently deleted.'
+            );
+        }
+
+        $imagePaths = $unplannedReport->images()
+            ->pluck('path')
+            ->all();
+
+        DB::transaction(function () use ($unplannedReport, $imagePaths) {
+            $unplannedReport->forceDelete();
+
+            DB::afterCommit(function () use ($imagePaths) {
+                foreach ($imagePaths as $path) {
+                    Storage::disk($this->disk)->delete($path);
+                }
+            });
+        });
+
+        return true;
+    }
+
+    public function addActivity(
+        UnplannedReport $unplannedReport,
+        array $data,
+        int $actorId
+    ): UnplannedReportActivity {
+        return DB::transaction(function () use ($unplannedReport, $data, $actorId) {
+            if ($unplannedReport->trashed()) {
+                throw new \RuntimeException(
+                    'Cannot add activity to a deleted work order.'
+                );
+            }
+
+            $activity = $unplannedReport->wologs()->create([
+                'shift_id' => $data['shift_id'],
+                'recorded_by' => $actorId,
+                'activity_date' => $data['activity_date'],
+                'cause' => $data['cause'] ?? null,
+                'action_taken' => $data['action_taken'],
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            if (! empty($data['technician_ids'])) {
+                $this->syncTechnicians(
+                    $activity,
+                    $data['technician_ids']
+                );
+            }
+
+            return $activity->load([
+                'shift',
+                'recorder',
+                'technicians',
+                'images',
+            ]);
+        });
+    }
+
+    public function updateActivity(
+        UnplannedReportActivity $activity,
+        array $data
+    ): UnplannedReportActivity {
+        return DB::transaction(function () use ($activity, $data) {
+            $allowedFields = [
+                'shift_id',
+                'activity_date',
+                'cause',
+                'action_taken',
+                'notes',
+            ];
+
+            $activity->update(Arr::only($data, $allowedFields));
+
+            if (array_key_exists('technician_ids', $data)) {
+                $this->syncTechnicians(
+                    $activity,
+                    $data['technician_ids'] ?? []
+                );
+            }
+
+            return $activity->refresh()->load([
+                'shift',
+                'recorder',
+                'technicians',
+                'images',
+            ]);
+        });
+    }
+
+    public function deleteActivity(UnplannedReportActivity $activity): bool
+    {
+        return DB::transaction(function () use ($activity) {
+            return (bool) $activity->delete();
+        });
+    }
+
+    public function syncTechnicians(
+        UnplannedReportActivity $activity,
+        array $technicianIds
+    ): void {
+        $activity->technicians()->sync(
+            array_values(array_unique($technicianIds))
+        );
+    }
+
+    public function assignTechnicians(
+        UnplannedReportActivity $activity,
+        array $technicianIds
+    ): void {
+        $this->syncTechnicians($activity, $technicianIds);
+    }
+
+    public function changeStatus(
+        UnplannedReport $unplannedReport,
+        string $statusCode,
+        int $actorId,
+        ?string $note = null
+    ): UnplannedReport {
+        return DB::transaction(function () use (
+            $unplannedReport,
+            $statusCode,
+            $actorId,
+            $note
+        ) {
+            $unplannedReport = UnplannedReport::query()
+                ->lockForUpdate()
+                ->findOrFail($unplannedReport->id);
+
+            $currentStatusId = $unplannedReport->unplanned_report_status_id;
+
+            $newStatus = $this->getStatusByCode($statusCode);
+
+            if ($currentStatusId === $newStatus->id) {
+                return $unplannedReport->load('status');
+            }
+
+            $unplannedReport->update([
+                'unplanned_report_status_id' => $newStatus->id,
+                'completed_at' => $statusCode === 'COMPLETED'
+                    ? now()
+                    : null,
+            ]);
+
+            $this->recordStatusHistory(
+                unplannedReport: $unplannedReport,
+                fromStatusId: $currentStatusId,
+                toStatusId: $newStatus->id,
+                actorId: $actorId,
+                note: $note
+            );
+
+            return $unplannedReport->refresh()->load('status');
+        });
+    }
+
+    public function recordStatusHistory(
+        UnplannedReport $unplannedReport,
+        ?int $fromStatusId,
+        int $toStatusId,
+        int $actorId,
+        ?string $note = null
+    ): UnplannedReportStatusHistory {
+        return $unplannedReport->statusHistories()->create([
+            'from_status_id' => $fromStatusId,
+            'to_status_id' => $toStatusId,
+            'changed_by' => $actorId,
+            'note' => $note,
+        ]);
+    }
+}

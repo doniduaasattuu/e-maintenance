@@ -179,3 +179,50 @@ export const handleImageUploadHelper = async ({
         setIsCompressing(false);
     }
 };
+
+export const formatDate = (value?: string | null): string => {
+    if (!value) return 'N/A';
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return 'N/A';
+
+    return new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    }).format(date);
+};
+
+export const getCurrentTime = () => {
+    const d = new Date();
+    const hours = d.getHours();
+    const minutes = d.getMinutes();
+    const seconds = d.getSeconds();
+
+    const time = `${hours}:${minutes}:${seconds}`;
+
+    return time;
+};
+
+export const getCurrentDate = () => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = d.getMonth();
+    const gdate = d.getDate();
+
+    const date = `${year}-${month}-${gdate}`;
+
+    return date;
+};
+
+export const getCurrentDateTime = () => {
+    const date = getCurrentDate();
+    const time = getCurrentTime();
+
+    const dateTime = `${date} ${time}`;
+
+    return dateTime;
+};

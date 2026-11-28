@@ -619,7 +619,7 @@ export interface ImprovementImage {
     updated_at: string;
 }
 
-export interface WorkOrderStatus {
+export interface UnplannedReportCategory {
     id: number;
     code: string;
     name: string;
@@ -628,7 +628,16 @@ export interface WorkOrderStatus {
     updated_at: string;
 }
 
-export interface WorkOrderPriority {
+export interface UnplannedReportStatus {
+    id: number;
+    code: string;
+    name: string;
+    description: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface UnplannedReportPriority {
     id: number;
     code: string;
     name: string;
@@ -649,13 +658,13 @@ export interface Shift {
     updated_at: string;
 }
 
-export interface WorkOrder {
+export interface UnplannedReport {
     id: number;
-    work_order_no: string;
+    report_no: string;
     title: string;
     description: string | null;
-    work_order_status_id: number | null;
-    work_order_priority_id: number | null;
+    unplanned_report_status_id: number | null;
+    unplanned_report_priority_id: number | null;
     department_id: number | null;
     work_center_id: number | null;
     equipment_id: number | null;
@@ -667,21 +676,22 @@ export interface WorkOrder {
     updated_at: string | null;
     deleted_at: string | null;
 
-    status?: WorkOrderStatus | null;
-    priority?: WorkOrderPriority | null;
+    category?: UnplannedReportCategory | null;
+    status?: UnplannedReportStatus | null;
+    priority?: UnplannedReportPriority | null;
     department?: Department | null;
     workCenter?: WorkCenter | null;
     equipment?: Equipment | null;
     functionalLocation?: FunctionalLocation | null;
     reporter?: User | null;
-    logs?: WorkOrderLog[] | [] | null;
-    images?: WorkOrderImage[] | null;
-    statusHistories?: WorkOrderStatusHistory[] | null;
+    activities?: UnplannedReportActivity[] | [] | null;
+    images?: UnplannedReportImage[] | null;
+    statusHistories?: UnplannedReportStatusHistory[] | null;
 }
 
-export interface WorkOrderLog {
+export interface UnplannedReportActivity {
     id: number;
-    work_order_id: number;
+    unplanned_report_id: number;
     shift_id: number;
     recorded_by: number;
     activity_date: string;
@@ -691,17 +701,17 @@ export interface WorkOrderLog {
     created_at: string;
     updated_at: string;
 
-    workOrder: WorkOrder | null;
+    unplannedReport: UnplannedReport | null;
     shift: Shift | null;
     recorder: User;
     technicians: User[] | null;
-    images: WorkOrderImage[] | null;
+    images: UnplannedReportImage[] | null;
 }
 
-export interface WorkOrderImage {
+export interface UnplannedReportImage {
     id: number;
-    work_order_id: number;
-    work_order_log_id: number;
+    unplanned_report_id: number;
+    unplanned_report_log_id: number;
     path: string;
     category: string;
     original_name: string | null;
@@ -709,22 +719,22 @@ export interface WorkOrderImage {
     created_at: string | null;
     updated_at: string | null;
 
-    workOrder?: WorkOrder | null;
-    workOrderLog?: WorkOrderLog | null;
+    unplannedReport?: UnplannedReport | null;
+    unplannedReportLog?: UnplannedReportActivity | null;
     uploader?: User | null;
 }
 
-export interface WorkOrderStatusHistory {
+export interface UnplannedReportStatusHistory {
     id: number;
-    work_order_id: number;
+    unplanned_report_id: number;
     from_status_id: number;
     to_status_id: number;
     changed_by: number;
     note: string | null;
     created_at: string | null;
 
-    workOrder?: WorkOrder | null;
-    fromStatus?: WorkOrderStatus | null;
-    toStatus?: WorkOrderStatus | null;
+    unplannedReport?: UnplannedReport | null;
+    fromStatus?: UnplannedReportStatus | null;
+    toStatus?: UnplannedReportStatus | null;
     editor?: User | null;
 }

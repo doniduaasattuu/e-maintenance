@@ -36,10 +36,11 @@ class DatabaseSeeder extends Seeder
             CauseCodeSeeder::class,
             FindingSeeder::class,
             ShiftSeeder::class,
-            WorkOrderStatusSeeder::class,
-            WorkOrderPrioritySeeder::class,
-            WorkOrderSeeder::class,
-            WorkOrderLogSeeder::class,
+            UnplannedReportCategorySeeder::class,
+            UnplannedReportStatusSeeder::class,
+            UnplannedReportPrioritySeeder::class,
+            UnplannedReportSeeder::class,
+            UnplannedReportActivitySeeder::class,
         ]);
     }
 }

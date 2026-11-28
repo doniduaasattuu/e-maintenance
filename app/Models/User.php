@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -175,13 +176,18 @@ class User extends Authenticatable
         return $this->hasMany(Improvement::class, 'created_by', 'id');
     }
 
-    public function workOrders(): HasMany
+    public function unplannedReports(): HasMany
     {
-        return $this->hasMany(WorkOrder::class, 'reported_by', 'id');
+        return $this->hasMany(UnplannedReport::class, 'reported_by', 'id');
     }
 
-    public function workOrderLogs(): HasMany
+    public function unplannedReportActivities(): BelongsToMany
     {
-        return $this->hasMany(WorkOrderLog::class, 'recorded_by', 'id');
+        return $this->belongsToMany(
+            UnplannedReportActivity::class,
+            'unplanned_report_activity_users',
+            'user_id',
+            'unplanned_report_activity_id'
+        )->withTimestamps();
     }
 }
