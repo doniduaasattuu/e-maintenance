@@ -688,6 +688,13 @@ export interface UnplannedReport {
     activities?: UnplannedReportActivity[] | [] | null;
     images?: UnplannedReportImage[] | null;
     statusHistories?: UnplannedReportStatusHistory[] | null;
+
+    can: {
+        show: boolean;
+        update: boolean;
+        delete: boolean;
+        bulk_delete: boolean;
+    };
 }
 
 export interface UnplannedReportActivity {

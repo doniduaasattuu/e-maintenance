@@ -1,4 +1,3 @@
-import usePermissions from '@/hooks/use-permissions';
 import { formatDate } from '@/lib/utils';
 import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
 import { UnplannedReport } from '@/types';
@@ -31,7 +30,6 @@ function getPriorityClass(code?: string): string {
 }
 
 export default function UnplannedReportInformation({ unplannedReport, referenceData }: Props) {
-    const { can } = usePermissions();
     const [editDialogOpen, setEditDialogOpen] = useState<boolean>(false);
 
     return (
@@ -43,7 +41,7 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
                             <ClipboardList className="text-muted-foreground size-5" />
                             <CardTitle className="text-base">Report Information</CardTitle>
                         </div>
-                        {can.edit_unplannedreport && (
+                        {unplannedReport.can.update && (
                             <Button size="sm" variant="outline" onClick={() => setEditDialogOpen(true)}>
                                 <Edit /> Edit
                             </Button>
@@ -146,7 +144,7 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
                 </CardContent>
             </Card>
 
-            {can.update_unplannedreport && (
+            {unplannedReport.can.update && (
                 <DialogEditUnplannedReport
                     report={unplannedReport}
                     referenceData={referenceData}

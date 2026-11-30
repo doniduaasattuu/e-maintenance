@@ -1,7 +1,7 @@
 import PhotoInput from '@/components/photo-input';
 import RequiredLabel from '@/components/required-label';
 
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -24,6 +24,7 @@ import { useForm } from '@inertiajs/react';
 import { Check, ListChecks } from 'lucide-react';
 
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
+import { Checkbox } from './ui/checkbox';
 
 interface DialogAddUnplannedReportActivityProps extends UnplannedReportCreateProps {
     unplannedReport: UnplannedReport;
@@ -68,7 +69,7 @@ export default function DialogAddUnplannedReportActivity({
         notes: '',
         technician_ids: [],
         images: [],
-        mark_as_completed: false,
+        mark_as_completed: true,
     });
 
     const selectedTechnicians = data.technician_ids;
@@ -101,7 +102,7 @@ export default function DialogAddUnplannedReportActivity({
                 notes: '',
                 technician_ids: [],
                 images: [],
-                mark_as_completed: false,
+                mark_as_completed: true,
             });
         }
     }, [open, referenceData.defaultShift?.id, reset, setData]);
@@ -325,6 +326,32 @@ export default function DialogAddUnplannedReportActivity({
 
                     {/* Completion */}
 
+                    <FieldLabel>
+                        <Field orientation="horizontal">
+                            <Checkbox
+                                id="mark_as_completed"
+                                checked={data.mark_as_completed}
+                                onCheckedChange={(checked) => setData('mark_as_completed', checked === true)}
+                                disabled={processing}
+                            />
+                            <FieldContent>
+                                <FieldTitle>Mark as completed</FieldTitle>
+                                <FieldDescription>
+                                    If checked, the status will be set to <span className="font-semibold">Completed</span>. Otherwise, the status will
+                                    remain <span className="font-semibold">In Progress</span>
+                                </FieldDescription>
+                                <span>
+                                    {unplannedReport.status?.code === 'COMPLETED' && (
+                                        <p className="text-sm text-amber-600">
+                                            This report is currently completed. Adding an activity will reopen it unless you mark it as completed.
+                                        </p>
+                                    )}
+                                </span>
+                            </FieldContent>
+                        </Field>
+                    </FieldLabel>
+
+                    {/*                     
                     <div className="rounded-lg border p-4">
                         <label htmlFor="mark_as_completed" className="flex cursor-pointer items-start gap-3">
                             <input
@@ -350,9 +377,9 @@ export default function DialogAddUnplannedReportActivity({
                                 )}
                             </div>
                         </label>
-                    </div>
+                    </div> */}
 
-                    <DialogFooter>
+                    <DialogFooter className="gap-2">
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={processing}>
                             Cancel
                         </Button>

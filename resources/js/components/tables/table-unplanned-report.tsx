@@ -3,20 +3,30 @@ import TextLink from '@/components/text-link';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import usePermissions from '@/hooks/use-permissions';
-import { tableCaption } from '@/lib/utils';
+import { cn, tableCaption } from '@/lib/utils';
 import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
 import { Meta, UnplannedReport } from '@/types';
 import { router } from '@inertiajs/react';
 import { MoreHorizontalIcon, Trash2, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import ButtonAdd from '../button-add';
+import { DateRangePopover } from '../date-range-popover';
 import DialogAddUnplannedReportActivity from '../dialog-add-unplanned-report-activity';
 import EmptyIcon from '../empty-icon';
+import Filter from '../filter';
+import FilterDepartment from '../filter-department';
+import FilterShift from '../filter-shift';
+import FilterUnplannedReportCategory from '../filter-unplanned-report-category';
+import FilterUnplannedReportPriority from '../filter-unplanned-report-priority';
+import FilterUnplannedReportStatus from '../filter-unplanned-report-status';
+import FilterWithTrashed from '../filter-with-trashed';
+import FilterWorkCenter from '../filter-work-center';
 import { GeneratePagination } from '../generate-pagination';
 import { PerPageSelector } from '../per-page-selector';
 import SearchBar from '../search-bar';
 import { Button } from '../ui/button';
 import { ButtonGroup } from '../ui/button-group';
+import { CommandSeparator } from '../ui/command';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { getStatusClass } from '../unplanned-report-detail';
 
@@ -38,9 +48,14 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
     const meta = unplannedReports.meta;
     const caption = tableCaption(meta);
     const [activityDialogOpen, setActivityDialogOpen] = useState<boolean>(false);
+    const [openFilter, setOpenFilter] = useState<boolean>(false);
 
     function handleDeleteUnplannedReport(id: number) {
         router.delete(route('unplanned-reports.destroy', id));
+    }
+
+    function handleForceDeleteUnplannedReport(id: number) {
+        router.delete(route('unplanned-reports.force-delete', id));
     }
 
     function getPriorityVariant(code?: string): 'default' | 'secondary' | 'destructive' | 'outline' {
@@ -67,6 +82,63 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                     <div className="flex justify-between gap-2">
                         <SearchBar value={filters?.query} tabIndex={1} />
                         <PerPageSelector value={filters?.per_page?.toString() ?? '10'} tabIndex={2} />
+                        <Filter
+                            open={openFilter}
+                            setOpen={setOpenFilter}
+                            keys={[
+                                'shift',
+                                'department',
+                                'work-center',
+                                'unplanned-report-category',
+                                'unplanned-report-priority',
+                                'unplanned-report-status',
+                            ]}
+                        >
+                            {referenceData.shifts?.data && (
+                                <>
+                                    <FilterShift shifts={referenceData.shifts?.data ?? []} />
+                                    <CommandSeparator />
+                                </>
+                            )}
+
+                            {referenceData.categories?.data && (
+                                <>
+                                    <FilterUnplannedReportCategory categories={referenceData.categories?.data ?? []} />
+                                    <CommandSeparator />
+                                </>
+                            )}
+
+                            {referenceData.priorities?.data && (
+                                <>
+                                    <FilterUnplannedReportPriority priorities={referenceData.priorities?.data ?? []} />
+                                    <CommandSeparator />
+                                </>
+                            )}
+
+                            {referenceData.statuses?.data && (
+                                <>
+                                    <FilterUnplannedReportStatus statuses={referenceData.statuses?.data ?? []} />
+                                    <CommandSeparator />
+                                </>
+                            )}
+
+                            {referenceData.departments?.data && (
+                                <>
+                                    <FilterDepartment departments={referenceData.departments?.data ?? []} />
+                                    <CommandSeparator />
+                                </>
+                            )}
+
+                            {referenceData.workCenters?.data && (
+                                <>
+                                    <FilterWorkCenter workCenters={referenceData.workCenters?.data ?? []} />
+                                    <CommandSeparator />
+                                </>
+                            )}
+
+                            <FilterWithTrashed />
+                        </Filter>
+                        <DateRangePopover />
                     </div>
 
                     <ButtonGroup>
@@ -98,7 +170,7 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
 
                                 <TableHead className="text-muted-foreground">Reporter</TableHead>
 
-                                {can.delete_unplannedreport && <TableHead className="text-muted-foreground w-10 text-right">Action</TableHead>}
+                                <TableHead className="text-muted-foreground w-10 text-right">Action</TableHead>
                             </TableRow>
                         </TableHeader>
 
@@ -109,9 +181,9 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
 
                                     <TableCell className="min-w-60">
                                         <div className="flex flex-col gap-1">
-                                            <span className="font-medium">
-                                                {can.show_unplannedreport ? (
-                                                    <TextLink href={route('unplanned-reports.show', unplannedReport.id)}>
+                                            <span className={cn('font-medium', unplannedReport.deleted_at ? 'bg-red-500' : undefined)}>
+                                                {unplannedReport.can.show ? (
+                                                    <TextLink prefetch href={route('unplanned-reports.show', unplannedReport.id)}>
                                                         {unplannedReport.report_no}
                                                     </TextLink>
                                                 ) : (
@@ -120,7 +192,6 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                                             </span>
 
                                             <span className="text-muted-foreground text-sm">{unplannedReport.category?.name}</span>
-                                            {/* <span className="text-muted-foreground line-clamp-2 text-xs">{unplannedReport.title}</span> */}
                                         </div>
                                     </TableCell>
 
@@ -169,24 +240,41 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
-                                                <DropdownMenuItem
-                                                    onClick={() => {
-                                                        setActivityDialogOpen(true);
-                                                        setSelectedUnplannedReport(unplannedReport);
-                                                    }}
-                                                >
-                                                    <Wrench />
-                                                    Add Activity
-                                                </DropdownMenuItem>
+                                                {!unplannedReport.deleted_at && (
+                                                    <DropdownMenuItem
+                                                        onClick={() => {
+                                                            setActivityDialogOpen(true);
+                                                            setSelectedUnplannedReport(unplannedReport);
+                                                        }}
+                                                    >
+                                                        <Wrench />
+                                                        Add Activity
+                                                    </DropdownMenuItem>
+                                                )}
 
-                                                {can.delete_unplannedreport && (
-                                                    <ActionConfirm action={() => handleDeleteUnplannedReport(unplannedReport.id)}>
+                                                {unplannedReport.can.delete && !unplannedReport.deleted_at && (
+                                                    <ActionConfirm
+                                                        action={() => handleDeleteUnplannedReport(unplannedReport.id)}
+                                                        description="This action cannot be undone. This will delete and remove your data from our servers."
+                                                    >
                                                         <DropdownMenuItem
                                                             onSelect={(e) => e.preventDefault()}
                                                             className="text-red-600 focus:bg-red-50 focus:text-red-700"
                                                         >
                                                             <Trash2 className="h-4 w-4 text-red-500 focus:text-red-800" />
                                                             Delete
+                                                        </DropdownMenuItem>
+                                                    </ActionConfirm>
+                                                )}
+
+                                                {unplannedReport.can.delete && unplannedReport.deleted_at && (
+                                                    <ActionConfirm action={() => handleForceDeleteUnplannedReport(unplannedReport.id)}>
+                                                        <DropdownMenuItem
+                                                            onSelect={(e) => e.preventDefault()}
+                                                            className="text-red-600 focus:bg-red-50 focus:text-red-700"
+                                                        >
+                                                            <Trash2 className="h-4 w-4 text-red-500 focus:text-red-800" />
+                                                            Force Delete
                                                         </DropdownMenuItem>
                                                     </ActionConfirm>
                                                 )}

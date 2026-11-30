@@ -59,6 +59,12 @@ class UnplannedReportController extends Controller
         $perPage = $this->getPerPage($request);
 
         $unplannedReports = UnplannedReport::with($this->relation)
+            ->when($request->start_date && $request->end_date, function ($query) use ($request) {
+                $query->whereBetween('reported_at', [
+                    $request->start_date . ' 00:00:00',
+                    $request->end_date . ' 23:59:59'
+                ]);
+            })
             ->search($request)
             ->latest('reported_at')
             ->paginate($perPage)
@@ -123,7 +129,7 @@ class UnplannedReportController extends Controller
             ->route('unplanned-reports.index')
             ->with('message', [
                 "type" => "success",
-                "message" => "Unplanned report created successfully."
+                "description" => "Unplanned report created successfully."
             ]);
     }
 
@@ -217,6 +223,20 @@ class UnplannedReportController extends Controller
         return back()->with('message', [
             'type' => 'success',
             'description' => 'Unplanned report deleted successfully',
+        ]);
+    }
+
+    public function forceDelete(
+        UnplannedReport $unplannedReport,
+        UnplannedReportService $unplannedReportService,
+    ) {
+        Gate::authorize('forceDelete', $unplannedReport);
+
+        $unplannedReportService->forceDelete($unplannedReport);
+
+        return back()->with('message', [
+            'type' => 'success',
+            'description' => 'Unplanned report permanently deleted successfully.',
         ]);
     }
 

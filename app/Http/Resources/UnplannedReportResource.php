@@ -45,6 +45,13 @@ class UnplannedReportResource extends JsonResource
             'deleted_at' => $this->deleted_at?->toFormattedDateString(),
             'created_at' => $this->created_at?->toFormattedDateString(),
             'updated_at' => $this->updated_at?->toFormattedDateString(),
+
+            'can' => [
+                'show' => $request->user()->can('view', $this->resource),
+                'update' => $request->user()->can('update', $this->resource),
+                'delete' => $request->user()->can('delete', $this->resource),
+                'bulk_delete' => $request->user()->can('bulkDelete'),
+            ]
         ];
     }
 }

@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\User;
 use App\Models\UnplannedReport;
-use Illuminate\Auth\Access\Response;
 
 class UnplannedReportPolicy
 {
@@ -37,7 +36,7 @@ class UnplannedReportPolicy
      */
     public function update(User $user, UnplannedReport $unplannedReport): bool
     {
-        return $user->can('update_unplannedreport');
+        return $user->can('update_unplannedreport') || $user->id === $unplannedReport->reported_by;
     }
 
     /**
@@ -45,7 +44,7 @@ class UnplannedReportPolicy
      */
     public function delete(User $user, UnplannedReport $unplannedReport): bool
     {
-        return $user->can('delete_unplannedreport');
+        return $user->can('delete_unplannedreport') || $user->id === $unplannedReport->reported_by;
     }
 
     /**
@@ -61,6 +60,6 @@ class UnplannedReportPolicy
      */
     public function forceDelete(User $user, UnplannedReport $unplannedReport): bool
     {
-        return $user->can('delete_unplannedreport');
+        return $user->can('delete_unplannedreport') || $user->id === $unplannedReport->reported_by;
     }
 }

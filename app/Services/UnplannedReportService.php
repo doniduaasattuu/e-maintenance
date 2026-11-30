@@ -18,7 +18,7 @@ use Throwable;
 class UnplannedReportService
 {
     protected string $disk = 'public';
-    protected string $storagePath = 'unplanned-reports';
+    protected string $storagePath = 'images/unplanned-reports';
 
     protected function getStatusByCode(string $code): UnplannedReportStatus
     {
@@ -118,7 +118,7 @@ class UnplannedReportService
 
                 if (request()->hasFile('images')) {
                     foreach (request()->file('images') as $image) {
-                        $path = $image->store('images/' . $this->storagePath . '/' . $unplannedReport->id, 'public');
+                        $path = $image->store($this->storagePath . '/' . $unplannedReport->report_no, 'public');
 
                         if (!$path) {
                             throw new \RuntimeException(
@@ -229,29 +229,42 @@ class UnplannedReportService
         });
     }
 
-    public function forceDelete(UnplannedReport $unplannedReport): bool
+    public function forceDelete(UnplannedReport $unplannedReport): void
     {
-        if (! $unplannedReport->trashed()) {
-            throw new \RuntimeException(
-                'Only deleted work orders can be permanently deleted.'
+        if (!$unplannedReport->trashed()) {
+            throw new \LogicException(
+                'Only deleted unplanned reports can be permanently deleted.'
             );
         }
 
-        $imagePaths = $unplannedReport->images()
-            ->pluck('path')
-            ->all();
+        DB::transaction(function () use ($unplannedReport) {
+            $unplannedReport->load([
+                'activities.images',
+                'statusHistories',
+            ]);
 
-        DB::transaction(function () use ($unplannedReport, $imagePaths) {
+            // Delete related image records
+            foreach ($unplannedReport->activities as $activity) {
+                $activity->images()->delete();
+            }
+
+            // Delete related activities
+            $unplannedReport->activities()->delete();
+
+            // Delete status histories
+            $unplannedReport->statusHistories()->delete();
+
+            // Permanently delete the report
             $unplannedReport->forceDelete();
-
-            DB::afterCommit(function () use ($imagePaths) {
-                foreach ($imagePaths as $path) {
-                    Storage::disk($this->disk)->delete($path);
-                }
-            });
         });
 
-        return true;
+        // Delete the entire report directory after the database transaction succeeds
+        $directoryPath = $this->storagePath . '/' . $unplannedReport->report_no;
+
+        if (Storage::disk('public')->exists($directoryPath)) {
+
+            Storage::disk('public')->deleteDirectory($directoryPath);
+        }
     }
 
     public function addActivity(
@@ -333,7 +346,7 @@ class UnplannedReportService
 
                 if (request()->hasFile('images')) {
                     foreach (request()->file('images') as $image) {
-                        $path = $image->store('images/' . $this->storagePath . '/' . $unplannedReport->id, 'public');
+                        $path = $image->store($this->storagePath . '/' . $unplannedReport->id, 'public');
 
                         if (!$path) {
                             throw new \RuntimeException(

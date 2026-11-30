@@ -38,7 +38,11 @@ class UnplannedReport extends Model
     protected function scopeSearch(Builder $builder, Request $request): void
     {
         $search = trim($request->query('query'));
+        $shift = $request->query('shift');
         $department = $request->query('department');
+        $category = $request->query('unplanned-report-category');
+        $priority = $request->query('unplanned-report-priority');
+        $status = $request->query('unplanned-report-status');
         $workCenterCode = $request->query('work-center');
         $withTrashed = $request->boolean('withTrashed');
 
@@ -51,6 +55,39 @@ class UnplannedReport extends Model
             });
         }
 
+        if ($shift && is_array($shift)) {
+            $builder->whereHas('activities.shift', function ($shiftQuery) use ($shift) {
+                $shiftQuery->whereIn(
+                    'name',
+                    (array) $shift,
+                );
+            });
+        }
+
+        if ($category && is_array($category)) {
+            $builder->whereHas('category', function ($query) use ($category) {
+                $query->whereIn('code', $category);
+            });
+        } elseif ($category && is_string($category)) {
+            $builder->whereRelation('category', 'code', $category);
+        }
+
+        if ($priority && is_array($priority)) {
+            $builder->whereHas('priority', function ($query) use ($priority) {
+                $query->whereIn('code', $priority);
+            });
+        } elseif ($priority && is_string($priority)) {
+            $builder->whereRelation('priority', 'code', $priority);
+        }
+
+        if ($status && is_array($status)) {
+            $builder->whereHas('status', function ($query) use ($status) {
+                $query->whereIn('code', $status);
+            });
+        } elseif ($status && is_string($status)) {
+            $builder->whereRelation('status', 'code', $status);
+        }
+
         if ($department && is_array($department)) {
             $builder->whereHas('department', function ($query) use ($department) {
                 $query->whereIn('code', $department);
@@ -58,7 +95,6 @@ class UnplannedReport extends Model
         } elseif ($department && is_string($department)) {
             $builder->whereRelation('department', 'code', $department);
         }
-
 
         if ($workCenterCode && is_array($workCenterCode)) {
             $builder->whereHas('workCenter', function ($query) use ($workCenterCode) {

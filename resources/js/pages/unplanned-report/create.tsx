@@ -4,7 +4,17 @@ import AppLayout from '@/layouts/app-layout';
 import FormLayout from '@/layouts/form/layout';
 import { UI_STRINGS } from '@/lib/ui-strings';
 import { getCurrentDate } from '@/lib/utils';
-import { BreadcrumbItem, Department, SharedData, Shift, UnplannedReportCategory, UnplannedReportPriority, User, WorkCenter } from '@/types';
+import {
+    BreadcrumbItem,
+    Department,
+    SharedData,
+    Shift,
+    UnplannedReportCategory,
+    UnplannedReportPriority,
+    UnplannedReportStatus,
+    User,
+    WorkCenter,
+} from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
@@ -30,6 +40,9 @@ export interface UnplannedReportCreateProps {
         };
         priorities: {
             data: UnplannedReportPriority[];
+        };
+        statuses: {
+            data: UnplannedReportStatus[];
         };
         departments: {
             data: Department[];

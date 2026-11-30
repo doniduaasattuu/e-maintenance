@@ -135,7 +135,7 @@ export default function DialogEditUnplannedReport({
                         <FieldError>{errors.description}</FieldError>
                     </Field>
 
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 space-y-4 sm:grid-cols-2 sm:space-y-0">
                         <Field>
                             <FieldLabel htmlFor="edit-category">
                                 Category
@@ -199,7 +199,7 @@ export default function DialogEditUnplannedReport({
                         </Field>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 space-y-4 sm:grid-cols-2 sm:space-y-0">
                         <Field>
                             <FieldLabel htmlFor="edit-department">Department</FieldLabel>
 
@@ -249,7 +249,7 @@ export default function DialogEditUnplannedReport({
                         </Field>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 space-y-4 sm:grid-cols-2 sm:space-y-0">
                         <Field>
                             <FieldLabel htmlFor="edit-functional-location">Functional Location</FieldLabel>
 
