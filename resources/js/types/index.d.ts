@@ -663,6 +663,7 @@ export interface UnplannedReport {
     report_no: string;
     title: string;
     description: string | null;
+    unplanned_report_category_id: number;
     unplanned_report_status_id: number | null;
     unplanned_report_priority_id: number | null;
     department_id: number | null;
@@ -712,6 +713,7 @@ export interface UnplannedReportImage {
     id: number;
     unplanned_report_id: number;
     unplanned_report_log_id: number;
+    url: string;
     path: string;
     category: string;
     original_name: string | null;

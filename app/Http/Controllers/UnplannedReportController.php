@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UnplannedReport\StoreUnplannedReportRequest;
+use App\Http\Requests\UnplannedReport\UpdateUnplannedReportRequest;
+use App\Http\Requests\UnplannedReportActivity\StoreUnplannedReportActivityRequest;
 use App\Http\Resources\DepartmentResource;
 use App\Http\Resources\ShiftResource;
 use App\Http\Resources\UnplannedReportCategoryResource;
@@ -64,6 +66,21 @@ class UnplannedReportController extends Controller
 
         return Inertia::render('unplanned-report/index', [
             'unplannedReports' => UnplannedReportResource::collection($unplannedReports),
+
+            'referenceData' => [
+                'workCenters' => WorkCenterResource::collection(WorkCenter::all()),
+                'categories' => UnplannedReportCategoryResource::collection(UnplannedReportCategory::all()),
+                'priorities' => UnplannedReportPriorityResource::collection(UnplannedReportPriority::all()),
+                'statuses' => UnplannedReportStatusResource::collection(UnplannedReportStatus::all()),
+                'departments' => DepartmentResource::collection(Department::all()),
+                'shifts' => ShiftResource::collection(Shift::all()),
+                'technicians' => UserResource::collection(User::all()),
+                'defaultShift' => $this->unplannedReportService->defaultShift(),
+            ],
+            'filters' => [
+                'query' => $request->query('query'),
+                'per_page' => (string) $perPage,
+            ],
         ]);
     }
 
@@ -72,23 +89,7 @@ class UnplannedReportController extends Controller
      */
     public function create()
     {
-        Gate::authorize('create', UnplannedReport::class);
-
-        $now = Carbon::now('Asia/Jakarta')->format('H:i');
-
-        $defaultShift = Shift::query()
-            ->where('name', '!=', 'Non Shift')
-            ->get()
-            ->first(function ($shift) use ($now) {
-                $start = substr($shift->start_time, 0, 5);
-                $end = substr($shift->end_time, 0, 5);
-
-                if ($start < $end) {
-                    return $now >= $start && $now < $end;
-                }
-
-                return $now >= $start || $now < $end;
-            });
+        Gate::authorize('create_unplannedreport');
 
         return Inertia::render('unplanned-report/create', [
             'referenceData' => [
@@ -99,7 +100,7 @@ class UnplannedReportController extends Controller
                 'departments' => DepartmentResource::collection(Department::all()),
                 'shifts' => ShiftResource::collection(Shift::all()),
                 'technicians' => UserResource::collection(User::all()),
-                'defaultShift' => $defaultShift,
+                'defaultShift' => $this->unplannedReportService->defaultShift(),
             ],
         ]);
     }
@@ -111,6 +112,8 @@ class UnplannedReportController extends Controller
         StoreUnplannedReportRequest $request,
         UnplannedReportService $unplannedReportService,
     ) {
+        Gate::authorize('store_unplannedreport');
+
         $unplannedReportService->create(
             data: $request->validated(),
             actorId: auth()->id(),
@@ -129,7 +132,7 @@ class UnplannedReportController extends Controller
      */
     public function show(UnplannedReport $unplannedReport)
     {
-        Gate::authorize('show', $unplannedReport);
+        Gate::authorize('show_unplannedreport');
 
         $unplannedReport->load([
             'category',
@@ -159,6 +162,15 @@ class UnplannedReportController extends Controller
 
         return Inertia::render('unplanned-report/show', [
             'unplannedReport' => new UnplannedReportResource($unplannedReport),
+            'referenceData' => [
+                'workCenters' => WorkCenterResource::collection(WorkCenter::all()),
+                'categories' => UnplannedReportCategoryResource::collection(UnplannedReportCategory::all()),
+                'priorities' => UnplannedReportPriorityResource::collection(UnplannedReportPriority::all()),
+                'statuses' => UnplannedReportStatusResource::collection(UnplannedReportStatus::all()),
+                'departments' => DepartmentResource::collection(Department::all()),
+                'shifts' => ShiftResource::collection(Shift::all()),
+                'technicians' => UserResource::collection(User::all()),
+            ],
         ]);
     }
 
@@ -173,9 +185,24 @@ class UnplannedReportController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
-    {
-        //
+    public function update(
+        UpdateUnplannedReportRequest $request,
+        UnplannedReport $unplannedReport,
+        UnplannedReportService $unplannedReportService,
+    ) {
+        Gate::authorize('edit_unplannedreport');
+
+        $unplannedReportService->update(
+            unplannedReport: $unplannedReport,
+            data: $request->validated(),
+        );
+
+        return redirect()
+            ->route('unplanned-reports.show', $unplannedReport)
+            ->with('message', [
+                'type' => 'success',
+                'description' => 'Unplanned report updated successfully',
+            ]);
     }
 
     /**
@@ -190,6 +217,25 @@ class UnplannedReportController extends Controller
         return back()->with('message', [
             'type' => 'success',
             'description' => 'Unplanned report deleted successfully',
+        ]);
+    }
+
+    public function addActivity(
+        StoreUnplannedReportActivityRequest $request,
+        UnplannedReport $unplannedReport,
+        UnplannedReportService $unplannedReportService,
+    ) {
+        Gate::authorize('store_unplannedreportactivity');
+
+        $unplannedReportService->addActivity(
+            unplannedReport: $unplannedReport,
+            data: $request->validated(),
+            actorId: (int) $request->user()->id,
+        );
+
+        return back()->with('message', [
+            'type' => 'success',
+            'description' => 'Activity added successfully.',
         ]);
     }
 }

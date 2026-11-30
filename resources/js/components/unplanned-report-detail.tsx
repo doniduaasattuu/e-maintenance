@@ -1,14 +1,13 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import usePermissions from '@/hooks/use-permissions';
+import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
 import { UnplannedReport } from '@/types';
-import { Link } from '@inertiajs/react';
-import { ArrowLeft, Edit } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import UnplannedReportActivities from './unplanned-report-activities';
 import UnplannedReportInformation from './unplanned-report-information';
 import UnplannedReportStatus from './unplanned-report-status';
 
-interface UnplannedReportDetailProps {
+interface UnplannedReportDetailProps extends UnplannedReportCreateProps {
     unplannedReport: UnplannedReport;
 }
 
@@ -32,9 +31,7 @@ export function getStatusClass(code?: string): string {
     }
 }
 
-export default function UnplannedReportDetail({ unplannedReport }: UnplannedReportDetailProps) {
-    const { can } = usePermissions();
-
+export default function UnplannedReportDetail({ unplannedReport, referenceData }: UnplannedReportDetailProps) {
     return (
         <div className="flex min-w-0 flex-col gap-4 px-4 py-4">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
@@ -52,20 +49,11 @@ export default function UnplannedReportDetail({ unplannedReport }: UnplannedRepo
                         <div className="text-muted-foreground">{unplannedReport.title}</div>
                     </div>
                 </div>
-
-                {can.update_unplannedreport && (
-                    <Button asChild variant="secondary" size="sm" className="text-sm">
-                        <Link href={route('unplanned-reports.edit', unplannedReport.id)}>
-                            <Edit className="mr-1 size-4" />
-                            Edit Unplanned Report
-                        </Link>
-                    </Button>
-                )}
             </div>
 
             <div className="grid w-full grid-cols-1 gap-4 xl:grid-cols-5">
                 <div className="col-span-1 grid gap-4 xl:col-span-3">
-                    <UnplannedReportInformation unplannedReport={unplannedReport} />
+                    <UnplannedReportInformation referenceData={referenceData} unplannedReport={unplannedReport} />
                     <UnplannedReportActivities unplannedReport={unplannedReport} />
                 </div>
 

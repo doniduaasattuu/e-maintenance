@@ -2,8 +2,9 @@ import UnplannedReportDetail from '@/components/unplanned-report-detail';
 import AppLayout from '@/layouts/app-layout';
 import { UnplannedReport } from '@/types';
 import { Head } from '@inertiajs/react';
+import { UnplannedReportCreateProps } from './create';
 
-interface UnplannedReportDetailProps {
+interface UnplannedReportDetailProps extends UnplannedReportCreateProps {
     unplannedReport: {
         data: UnplannedReport;
     };
@@ -20,11 +21,11 @@ const breadcrumbs = [
     },
 ];
 
-export default function Show({ unplannedReport }: UnplannedReportDetailProps) {
+export default function Show({ unplannedReport, referenceData }: UnplannedReportDetailProps) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={unplannedReport.data.report_no} />
-            <UnplannedReportDetail unplannedReport={unplannedReport.data} />
+            <UnplannedReportDetail unplannedReport={unplannedReport.data} referenceData={referenceData} />
         </AppLayout>
     );
 }

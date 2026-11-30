@@ -7,19 +7,16 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { formatDateString } from '@/lib/utils';
-import { UnplannedReport, UnplannedReportActivity } from '@/types';
+import { UnplannedReport, UnplannedReportActivity, UnplannedReportImage } from '@/types';
+import Lightbox from './light-box';
 
 interface Props {
     unplannedReport: UnplannedReport;
 }
 
 export default function UnplannedReportActivities({ unplannedReport }: Props) {
-    const [selectedImage, setSelectedImage] = useState<{
-        src: string;
-        alt: string;
-    } | null>(null);
+    const [selectedImage, setSelectedImage] = useState<UnplannedReportImage | null>(null);
 
     return (
         <>
@@ -136,12 +133,7 @@ export default function UnplannedReportActivities({ unplannedReport }: Props) {
                                                                         <div className="space-y-2">
                                                                             <button
                                                                                 type="button"
-                                                                                onClick={() =>
-                                                                                    setSelectedImage({
-                                                                                        src,
-                                                                                        alt: image.original_name ?? image.category,
-                                                                                    })
-                                                                                }
+                                                                                onClick={() => setSelectedImage(image)}
                                                                                 className="group bg-muted focus-visible:ring-ring relative block w-full overflow-hidden rounded-md border focus-visible:ring-2 focus-visible:ring-offset-2"
                                                                                 aria-label={`View image ${imageIndex + 1}`}
                                                                             >
@@ -237,27 +229,7 @@ export default function UnplannedReportActivities({ unplannedReport }: Props) {
                 </CardContent>
             </Card>
 
-            {/* Image Lightbox */}
-            <Dialog
-                open={!!selectedImage}
-                onOpenChange={(open) => {
-                    if (!open) setSelectedImage(null);
-                }}
-            >
-                <DialogContent className="max-w-5xl overflow-hidden border-0 bg-black/95 p-2 sm:p-4">
-                    <DialogTitle className="sr-only">Image Documentation</DialogTitle>
-
-                    <DialogDescription className="sr-only">Full-size view of unplanned report activity documentation.</DialogDescription>
-
-                    {selectedImage && (
-                        <div className="flex flex-col items-center gap-3">
-                            <img src={selectedImage.src} alt={selectedImage.alt} className="max-h-[80vh] w-full rounded-md object-contain" />
-
-                            <p className="text-center text-xs text-white/70">{selectedImage.alt}</p>
-                        </div>
-                    )}
-                </DialogContent>
-            </Dialog>
+            {selectedImage && <Lightbox image={selectedImage} onClose={() => setSelectedImage(null)} />}
         </>
     );
 }

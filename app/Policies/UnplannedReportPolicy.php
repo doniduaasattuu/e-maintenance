@@ -13,7 +13,7 @@ class UnplannedReportPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo('index_unplannedreport');
+        return $user->can('index_unplannedreport');
     }
 
     /**
@@ -21,7 +21,7 @@ class UnplannedReportPolicy
      */
     public function view(User $user, UnplannedReport $unplannedReport): bool
     {
-        return $user->hasPermissionTo('show_unplannedreport');
+        return $user->hasAnyPermission('show_unplannedreport');
     }
 
     /**
@@ -29,7 +29,7 @@ class UnplannedReportPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('create_unplannedreport');
+        return $user->can('create_unplannedreport');
     }
 
     /**
@@ -37,7 +37,7 @@ class UnplannedReportPolicy
      */
     public function update(User $user, UnplannedReport $unplannedReport): bool
     {
-        return $user->hasPermissionTo('update_unplannedreport');
+        return $user->can('update_unplannedreport');
     }
 
     /**
@@ -45,7 +45,7 @@ class UnplannedReportPolicy
      */
     public function delete(User $user, UnplannedReport $unplannedReport): bool
     {
-        return $user->hasPermissionTo('delete_unplannedreport');
+        return $user->can('delete_unplannedreport');
     }
 
     /**
@@ -53,7 +53,7 @@ class UnplannedReportPolicy
      */
     public function restore(User $user, UnplannedReport $unplannedReport): bool
     {
-        return $user->hasPermissionTo('restore_unplannedreport');
+        return $user->can('restore_unplannedreport');
     }
 
     /**
@@ -61,6 +61,6 @@ class UnplannedReportPolicy
      */
     public function forceDelete(User $user, UnplannedReport $unplannedReport): bool
     {
-        return $user->hasPermissionTo('delete_unplannedreport');
+        return $user->can('delete_unplannedreport');
     }
 }

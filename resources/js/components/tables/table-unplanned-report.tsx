@@ -4,11 +4,13 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import usePermissions from '@/hooks/use-permissions';
 import { tableCaption } from '@/lib/utils';
+import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
 import { Meta, UnplannedReport } from '@/types';
 import { router } from '@inertiajs/react';
 import { MoreHorizontalIcon, Trash2, Wrench } from 'lucide-react';
+import { useState } from 'react';
 import ButtonAdd from '../button-add';
-import ButtonExport from '../button-export';
+import DialogAddUnplannedReportActivity from '../dialog-add-unplanned-report-activity';
 import EmptyIcon from '../empty-icon';
 import { GeneratePagination } from '../generate-pagination';
 import { PerPageSelector } from '../per-page-selector';
@@ -18,7 +20,7 @@ import { ButtonGroup } from '../ui/button-group';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { getStatusClass } from '../unplanned-report-detail';
 
-interface UnplannedReportTableProps {
+interface UnplannedReportTableProps extends UnplannedReportCreateProps {
     unplannedReports: {
         data: UnplannedReport[];
         meta: Meta;
@@ -30,35 +32,16 @@ interface UnplannedReportTableProps {
     };
 }
 
-export default function TableUnplannedReport({ unplannedReports, withHeader = true, filters }: UnplannedReportTableProps) {
+export default function TableUnplannedReport({ unplannedReports, withHeader = true, filters, referenceData }: UnplannedReportTableProps) {
     const { can } = usePermissions();
-
+    const [selectedUnplannedReport, setSelectedUnplannedReport] = useState<UnplannedReport | null>(null);
     const meta = unplannedReports.meta;
     const caption = tableCaption(meta);
+    const [activityDialogOpen, setActivityDialogOpen] = useState<boolean>(false);
 
     function handleDeleteUnplannedReport(id: number) {
         router.delete(route('unplanned-reports.destroy', id));
     }
-
-    // function getStatusVariant(code?: string): 'default' | 'secondary' | 'destructive' | 'outline' {
-    //     switch (code) {
-    //         case 'COMPLETED':
-    //             return 'default';
-
-    //         case 'IN_PROGRESS':
-    //             return 'secondary';
-
-    //         case 'ON_HOLD':
-    //             return 'destructive';
-
-    //         case 'ASSIGNED':
-    //             return 'outline';
-
-    //         case 'OPEN':
-    //         default:
-    //             return 'outline';
-    //     }
-    // }
 
     function getPriorityVariant(code?: string): 'default' | 'secondary' | 'destructive' | 'outline' {
         switch (code) {
@@ -89,7 +72,7 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                     <ButtonGroup>
                         {can.create_unplannedreport && <ButtonAdd route={route('unplanned-reports.create')} tabIndex={3} />}
 
-                        <ButtonExport tabIndex={4} onClick={() => (window.location.href = route('unplanned-reports.export'))} />
+                        {/* <ButtonExport tabIndex={4} onClick={() => (window.location.href = route('unplanned-reports.export'))} /> */}
                     </ButtonGroup>
                 </div>
             )}
@@ -186,9 +169,14 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onClick={() => console.log('OK')}>
+                                                <DropdownMenuItem
+                                                    onClick={() => {
+                                                        setActivityDialogOpen(true);
+                                                        setSelectedUnplannedReport(unplannedReport);
+                                                    }}
+                                                >
                                                     <Wrench />
-                                                    Action
+                                                    Add Activity
                                                 </DropdownMenuItem>
 
                                                 {can.delete_unplannedreport && (
@@ -205,18 +193,6 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
-
-                                    {/* {can.delete_unplannedreport && (
-                                        <TableCell className="w-10 text-right">
-                                            <ActionConfirm
-                                                action={() => handleDeleteUnplannedReport(unplannedReport.id)}
-                                                title={`Delete Unplanned Report ${unplannedReport.report_no}?`}
-                                                description="This action will move this Unplanned Report to the deleted records. You can restore it later."
-                                            >
-                                                <Trash2 size={18} className="text-red-500" />
-                                            </ActionConfirm>
-                                        </TableCell>
-                                    )} */}
                                 </TableRow>
                             ))}
                         </TableBody>
@@ -227,6 +203,15 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
             </div>
 
             <GeneratePagination meta={meta} />
+
+            {selectedUnplannedReport && (
+                <DialogAddUnplannedReportActivity
+                    unplannedReport={selectedUnplannedReport}
+                    open={activityDialogOpen}
+                    onOpenChange={setActivityDialogOpen}
+                    referenceData={referenceData}
+                />
+            )}
         </>
     );
 }

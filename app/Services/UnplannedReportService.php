@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Shift;
 use App\Models\UnplannedReport;
 use App\Models\UnplannedReportActivity;
 use App\Models\UnplannedReportImage;
@@ -172,11 +173,14 @@ class UnplannedReportService
         }
     }
 
-    public function update(UnplannedReport $unplannedReport, array $data): UnplannedReport
-    {
+    public function update(
+        UnplannedReport $unplannedReport,
+        array $data,
+    ): UnplannedReport {
         $allowedFields = [
             'title',
             'description',
+            'unplanned_report_category_id',
             'unplanned_report_priority_id',
             'department_id',
             'work_center_id',
@@ -184,12 +188,26 @@ class UnplannedReportService
             'functional_location_id',
         ];
 
-        $unplannedReport->update(Arr::only($data, $allowedFields));
+        $unplannedReport->update(
+            Arr::only($data, $allowedFields),
+        );
 
         return $unplannedReport->refresh()->load([
+            'category',
             'status',
             'priority',
+            'department',
+            'workCenter',
+            'equipment',
+            'functionalLocation',
             'reporter',
+            'activities.shift',
+            'activities.recorder',
+            'activities.technicians',
+            'activities.images',
+            'statusHistories.fromStatus',
+            'statusHistories.toStatus',
+            'statusHistories.editor',
         ]);
     }
 
@@ -239,38 +257,183 @@ class UnplannedReportService
     public function addActivity(
         UnplannedReport $unplannedReport,
         array $data,
-        int $actorId
-    ): UnplannedReportActivity {
-        return DB::transaction(function () use ($unplannedReport, $data, $actorId) {
-            if ($unplannedReport->trashed()) {
-                throw new \RuntimeException(
-                    'Cannot add activity to a deleted work order.'
-                );
-            }
+        int $actorId,
+    ): UnplannedReport {
+        $storedImages = [];
 
-            $activity = $unplannedReport->wologs()->create([
-                'shift_id' => $data['shift_id'],
-                'recorded_by' => $actorId,
-                'activity_date' => $data['activity_date'],
-                'cause' => $data['cause'] ?? null,
-                'action_taken' => $data['action_taken'],
-                'notes' => $data['notes'] ?? null,
-            ]);
+        try {
+            return DB::transaction(function () use (
+                $unplannedReport,
+                $data,
+                $actorId,
+                $storedImages,
+            ) {
+                /*
+            |--------------------------------------------------------------------------
+            | 1. Lock Unplanned Report
+            |--------------------------------------------------------------------------
+            */
 
-            if (! empty($data['technician_ids'])) {
+                $report = UnplannedReport::query()
+                    ->lockForUpdate()
+                    ->findOrFail($unplannedReport->id);
+
+                $currentStatus = $report->status;
+
+                /*
+            |--------------------------------------------------------------------------
+            | 2. Determine New Status
+            |--------------------------------------------------------------------------
+            */
+
+                $newStatusCode = $data['mark_as_completed']
+                    ? 'COMPLETED'
+                    : 'IN_PROGRESS';
+
+                $newStatus = UnplannedReportStatus::query()
+                    ->where('code', $newStatusCode)
+                    ->firstOrFail();
+
+                /*
+            |--------------------------------------------------------------------------
+            | 3. Create Activity
+            |--------------------------------------------------------------------------
+            */
+
+                $createdAt = now();
+
+                $activityDate = Carbon::parse($data['activity_date'])
+                    ->setTimeFrom($createdAt);
+
+                $activity = $report->activities()->create([
+                    'shift_id' => $data['shift_id'],
+                    'recorded_by' => $actorId,
+                    'activity_date' => $activityDate,
+                    'cause' => $data['cause'] ?? null,
+                    'action_taken' => $data['action_taken'],
+                    'notes' => $data['notes'] ?? null,
+                ]);
+
+                /*
+            |--------------------------------------------------------------------------
+            | 4. Sync Technicians
+            |--------------------------------------------------------------------------
+            */
+
                 $this->syncTechnicians(
-                    $activity,
-                    $data['technician_ids']
+                    activity: $activity,
+                    technicianIds: $data['technician_ids'] ?? [],
                 );
+
+                /*
+            |--------------------------------------------------------------------------
+            | 5. Store Activity Images
+            |--------------------------------------------------------------------------
+            */
+
+                if (request()->hasFile('images')) {
+                    foreach (request()->file('images') as $image) {
+                        $path = $image->store('images/' . $this->storagePath . '/' . $unplannedReport->id, 'public');
+
+                        if (!$path) {
+                            throw new \RuntimeException(
+                                'Failed to upload unplanned report image.'
+                            );
+                        }
+
+                        $storedImages[] = $path;
+
+                        UnplannedReportImage::create([
+                            'unplanned_report_id' => $unplannedReport->id,
+                            'unplanned_report_activity_id' => $activity->id,
+                            'path' => $path,
+                            'category' => null,
+                            'uploaded_by' => $actorId,
+                            'original_name' => $image->getClientOriginalName() ?? 'Untitled',
+                        ]);
+                    }
+                }
+
+                /*
+            |--------------------------------------------------------------------------
+            | 6. Update Report Status
+            |--------------------------------------------------------------------------
+            */
+
+                $statusChanged = $currentStatus?->code !== $newStatusCode;
+
+                if ($statusChanged) {
+                    $report->update([
+                        'unplanned_report_status_id' => $newStatus->id,
+                        'completed_at' => $data['mark_as_completed']
+                            ? $createdAt
+                            : null,
+                    ]);
+
+                    /*
+                |--------------------------------------------------------------------------
+                | 7. Record Status History
+                |--------------------------------------------------------------------------
+                */
+
+                    $note = match (true) {
+                        $currentStatus?->code === 'COMPLETED'
+                            && $newStatusCode === 'IN_PROGRESS'
+                        => 'Report reopened by adding a new activity.',
+
+                        $newStatusCode === 'COMPLETED'
+                        => 'Report marked as completed.',
+
+                        default
+                        => 'Report status changed to In Progress.',
+                    };
+
+                    $this->recordStatusHistory(
+                        unplannedReport: $report,
+                        fromStatusId: $currentStatus?->id,
+                        toStatusId: $newStatus->id,
+                        actorId: $actorId,
+                        note: $note,
+                    );
+                }
+
+                /*
+            |--------------------------------------------------------------------------
+            | 8. Return Updated Report
+            |--------------------------------------------------------------------------
+            */
+
+                return $report->refresh()->load([
+                    'category',
+                    'status',
+                    'priority',
+                    'department',
+                    'workCenter',
+                    'equipment',
+                    'functionalLocation',
+                    'reporter',
+                    'activities.shift',
+                    'activities.recorder',
+                    'activities.technicians',
+                    'activities.images',
+                    'statusHistories.fromStatus',
+                    'statusHistories.toStatus',
+                    'statusHistories.editor',
+                ]);
+            });
+        } catch (Throwable $exception) {
+            /*
+        |--------------------------------------------------------------------------
+        | Cleanup Uploaded Files When Transaction Fails
+        |--------------------------------------------------------------------------
+        */
+
+            if (!empty($storedImages)) {
+                Storage::disk($this->disk)->delete($storedImages);
             }
 
-            return $activity->load([
-                'shift',
-                'recorder',
-                'technicians',
-                'images',
-            ]);
-        });
+            throw $exception;
+        }
     }
 
     public function updateActivity(
@@ -383,5 +546,27 @@ class UnplannedReportService
             'changed_by' => $actorId,
             'note' => $note,
         ]);
+    }
+
+    public function defaultShift()
+    {
+
+        $now = Carbon::now('Asia/Jakarta')->format('H:i');
+
+        $defaultShift = Shift::query()
+            ->where('name', '!=', 'Non Shift')
+            ->get()
+            ->first(function ($shift) use ($now) {
+                $start = substr($shift->start_time, 0, 5);
+                $end = substr($shift->end_time, 0, 5);
+
+                if ($start < $end) {
+                    return $now >= $start && $now < $end;
+                }
+
+                return $now >= $start || $now < $end;
+            });
+
+        return $defaultShift;
     }
 }

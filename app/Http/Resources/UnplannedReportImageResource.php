@@ -23,6 +23,7 @@ class UnplannedReportImageResource extends JsonResource
             'activity' => new UnplannedReportActivityResource($this->whenLoaded('activity')),
             'uploader' => new UserResource($this->whenLoaded('uploader')),
 
+            'url' => $this->url,
             'path' => $this->path,
             'category' => $this->category,
             'uploaded_by' => $this->uploaded_by,

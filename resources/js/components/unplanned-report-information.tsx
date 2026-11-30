@@ -1,10 +1,15 @@
+import usePermissions from '@/hooks/use-permissions';
 import { formatDate } from '@/lib/utils';
+import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
 import { UnplannedReport } from '@/types';
-import { CalendarDays, CalendarPlus, ClipboardList, Clock, User } from 'lucide-react';
+import { CalendarDays, ClipboardList, Clock, Edit, User } from 'lucide-react';
+import { useState } from 'react';
+import DialogEditUnplannedReport from './dialog-edit-unplanned-report';
 import { Badge } from './ui/badge';
+import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
-interface Props {
+interface Props extends UnplannedReportCreateProps {
     unplannedReport: UnplannedReport;
 }
 
@@ -25,110 +30,132 @@ function getPriorityClass(code?: string): string {
     }
 }
 
-export default function UnplannedReportInformation({ unplannedReport }: Props) {
+export default function UnplannedReportInformation({ unplannedReport, referenceData }: Props) {
+    const { can } = usePermissions();
+    const [editDialogOpen, setEditDialogOpen] = useState<boolean>(false);
+
     return (
-        <Card>
-            <CardHeader>
-                <div className="flex items-center gap-2">
-                    <ClipboardList className="text-muted-foreground size-5" />
-                    <CardTitle className="text-base">Report Information</CardTitle>
-                </div>
-            </CardHeader>
-
-            <CardContent className="space-y-6">
-                {/* Description */}
-                <div className="space-y-2">
-                    <h3 className="text-sm font-medium">Description</h3>
-
-                    <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-line">
-                        {unplannedReport.description || 'No description provided.'}
-                    </p>
-                </div>
-
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    {/* Priority */}
-                    <div className="space-y-2">
-                        <p className="text-muted-foreground text-xs">Priority</p>
-
-                        {unplannedReport.priority ? (
-                            <Badge className={getPriorityClass(unplannedReport.priority.code)}>{unplannedReport.priority.name}</Badge>
-                        ) : (
-                            <span className="text-sm">N/A</span>
+        <>
+            <Card>
+                <CardHeader>
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                            <ClipboardList className="text-muted-foreground size-5" />
+                            <CardTitle className="text-base">Report Information</CardTitle>
+                        </div>
+                        {can.edit_unplannedreport && (
+                            <Button size="sm" variant="outline" onClick={() => setEditDialogOpen(true)}>
+                                <Edit /> Edit
+                            </Button>
                         )}
                     </div>
+                </CardHeader>
 
-                    {/* Department */}
+                <CardContent className="space-y-6">
+                    {/* Description */}
                     <div className="space-y-2">
-                        <p className="text-muted-foreground text-xs">Department</p>
+                        <h3 className="text-sm font-medium">Description</h3>
 
-                        <p className="text-sm font-medium">{unplannedReport.department?.name ?? 'N/A'}</p>
+                        <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-line">
+                            {unplannedReport.description || 'No description provided.'}
+                        </p>
                     </div>
 
-                    {/* Work Center */}
-                    <div className="space-y-2">
-                        <p className="text-muted-foreground text-xs">Work Center</p>
+                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        {/* Priority */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Priority</p>
 
-                        <p className="text-sm font-medium">{unplannedReport.workCenter?.name ?? 'N/A'}</p>
-                    </div>
+                            {unplannedReport.priority ? (
+                                <Badge className={getPriorityClass(unplannedReport.priority.code)}>{unplannedReport.priority.name}</Badge>
+                            ) : (
+                                <span className="text-sm">N/A</span>
+                            )}
+                        </div>
 
-                    {/* Equipment */}
-                    <div className="space-y-2">
-                        <p className="text-muted-foreground text-xs">Equipment</p>
+                        {/* Department */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Department</p>
 
-                        <p className="text-sm font-medium">{unplannedReport.equipment?.code ?? 'N/A'}</p>
-                    </div>
+                            <p className="text-sm font-medium">{unplannedReport.department?.name ?? 'N/A'}</p>
+                        </div>
 
-                    {/* Functional Location */}
-                    <div className="space-y-2">
-                        <p className="text-muted-foreground text-xs">Functional Location</p>
+                        {/* Work Center */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Work Center</p>
 
-                        <p className="text-sm font-medium">{unplannedReport.functionalLocation?.code ?? 'N/A'}</p>
-                    </div>
+                            <p className="text-sm font-medium">{unplannedReport.workCenter?.name ?? 'N/A'}</p>
+                        </div>
 
-                    {/* Reporter */}
-                    <div className="space-y-2">
-                        <p className="text-muted-foreground text-xs">Reported By</p>
+                        {/* Created At */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Category</p>
 
-                        <div className="flex items-center gap-2">
-                            <User className="text-muted-foreground size-4" />
+                            <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium">{unplannedReport.category?.name}</span>
+                            </div>
+                        </div>
 
-                            <span className="text-sm font-medium">{unplannedReport.reporter?.name ?? 'N/A'}</span>
+                        {/* Equipment */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Equipment</p>
+
+                            <p className="text-sm font-medium">{unplannedReport.equipment?.code ?? 'N/A'}</p>
+                        </div>
+
+                        {/* Functional Location */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Functional Location</p>
+
+                            <p className="text-sm font-medium">{unplannedReport.functionalLocation?.code ?? 'N/A'}</p>
+                        </div>
+
+                        {/* Reporter */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Reported By</p>
+
+                            <div className="flex items-center gap-2">
+                                <User className="text-muted-foreground size-4" />
+
+                                <span className="text-sm font-medium">{unplannedReport.reporter?.name ?? 'N/A'}</span>
+                            </div>
+                        </div>
+
+                        {/* Reported At */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Reported At</p>
+
+                            <div className="flex items-center gap-2">
+                                <CalendarDays className="text-muted-foreground size-4" />
+
+                                <span className="text-sm">{formatDate(unplannedReport.reported_at)}</span>
+                            </div>
+                        </div>
+
+                        {/* Completed At */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Completed At</p>
+
+                            <div className="flex items-center gap-2">
+                                <Clock className="text-muted-foreground size-4" />
+
+                                <span className="text-sm">{formatDate(unplannedReport.completed_at)}</span>
+                            </div>
                         </div>
                     </div>
+                </CardContent>
+            </Card>
 
-                    {/* Reported At */}
-                    <div className="space-y-2">
-                        <p className="text-muted-foreground text-xs">Reported At</p>
-
-                        <div className="flex items-center gap-2">
-                            <CalendarDays className="text-muted-foreground size-4" />
-
-                            <span className="text-sm">{formatDate(unplannedReport.reported_at)}</span>
-                        </div>
-                    </div>
-
-                    {/* Completed At */}
-                    <div className="space-y-2">
-                        <p className="text-muted-foreground text-xs">Completed At</p>
-
-                        <div className="flex items-center gap-2">
-                            <Clock className="text-muted-foreground size-4" />
-
-                            <span className="text-sm">{formatDate(unplannedReport.completed_at)}</span>
-                        </div>
-                    </div>
-
-                    {/* Created At */}
-                    <div className="space-y-2">
-                        <p className="text-muted-foreground text-xs">Created At</p>
-
-                        <div className="flex items-center gap-2">
-                            <CalendarPlus className="text-muted-foreground size-4" />
-                            <span className="text-sm">{formatDate(unplannedReport.created_at)}</span>
-                        </div>
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
+            {can.update_unplannedreport && (
+                <DialogEditUnplannedReport
+                    report={unplannedReport}
+                    referenceData={referenceData}
+                    functionalLocation={unplannedReport.functionalLocation}
+                    equipment={unplannedReport.equipment}
+                    open={editDialogOpen}
+                    onOpenChange={setEditDialogOpen}
+                />
+            )}
+        </>
     );
 }
