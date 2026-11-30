@@ -18,6 +18,7 @@ import {
     Sparkles,
     TextSearch,
     Users2,
+    Wrench,
 } from 'lucide-react';
 import AppLogo from './app-logo';
 
@@ -165,6 +166,12 @@ const mainNavItems: NavItem[] = [
                 permission: 'index_finding',
             },
         ],
+    },
+    {
+        title: strings?.UNPLANNED_REPORT?.label ?? 'Unplanned Report',
+        href: route('unplanned-reports.index'),
+        icon: Wrench,
+        permission: 'index_unplannedreport',
     },
     {
         title: strings?.IMPROVEMENT?.label ?? 'Improvement',

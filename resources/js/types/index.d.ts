@@ -618,3 +618,132 @@ export interface ImprovementImage {
     created_at: string;
     updated_at: string;
 }
+
+export interface UnplannedReportCategory {
+    id: number;
+    code: string;
+    name: string;
+    description: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface UnplannedReportStatus {
+    id: number;
+    code: string;
+    name: string;
+    description: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface UnplannedReportPriority {
+    id: number;
+    code: string;
+    name: string;
+    sla_resolution_hours: number | null;
+    description: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface Shift {
+    id: number;
+    name: string;
+    start_time: string;
+    end_time: string;
+    time: string;
+    description: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface UnplannedReport {
+    id: number;
+    report_no: string;
+    title: string;
+    description: string | null;
+    unplanned_report_category_id: number;
+    unplanned_report_status_id: number | null;
+    unplanned_report_priority_id: number | null;
+    department_id: number | null;
+    work_center_id: number | null;
+    equipment_id: number | null;
+    functional_location_id: number | null;
+    reported_by: number;
+    reported_at: string;
+    completed_at: string | null;
+    created_at: string | null;
+    updated_at: string | null;
+    deleted_at: string | null;
+
+    category?: UnplannedReportCategory | null;
+    status?: UnplannedReportStatus | null;
+    priority?: UnplannedReportPriority | null;
+    department?: Department | null;
+    workCenter?: WorkCenter | null;
+    equipment?: Equipment | null;
+    functionalLocation?: FunctionalLocation | null;
+    reporter?: User | null;
+    activities?: UnplannedReportActivity[] | [] | null;
+    images?: UnplannedReportImage[] | null;
+    statusHistories?: UnplannedReportStatusHistory[] | null;
+
+    can: {
+        show: boolean;
+        update: boolean;
+        delete: boolean;
+        bulk_delete: boolean;
+    };
+}
+
+export interface UnplannedReportActivity {
+    id: number;
+    unplanned_report_id: number;
+    shift_id: number;
+    recorded_by: number;
+    activity_date: string;
+    cause: string;
+    action_taken: string;
+    notes: string;
+    created_at: string;
+    updated_at: string;
+
+    unplannedReport: UnplannedReport | null;
+    shift: Shift | null;
+    recorder: User;
+    technicians: User[] | null;
+    images: UnplannedReportImage[] | null;
+}
+
+export interface UnplannedReportImage {
+    id: number;
+    unplanned_report_id: number;
+    unplanned_report_log_id: number;
+    url: string;
+    path: string;
+    category: string;
+    original_name: string | null;
+    uploaded_by: number;
+    created_at: string | null;
+    updated_at: string | null;
+
+    unplannedReport?: UnplannedReport | null;
+    unplannedReportLog?: UnplannedReportActivity | null;
+    uploader?: User | null;
+}
+
+export interface UnplannedReportStatusHistory {
+    id: number;
+    unplanned_report_id: number;
+    from_status_id: number;
+    to_status_id: number;
+    changed_by: number;
+    note: string | null;
+    created_at: string | null;
+
+    unplannedReport?: UnplannedReport | null;
+    fromStatus?: UnplannedReportStatus | null;
+    toStatus?: UnplannedReportStatus | null;
+    editor?: User | null;
+}

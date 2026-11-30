@@ -21,5 +21,7 @@ class UserSeeder extends Seeder
             PositionSeeder::class,
             WorkCenterSeeder::class,
         ]);
+
+        User::factory(50)->create();
     }
 }

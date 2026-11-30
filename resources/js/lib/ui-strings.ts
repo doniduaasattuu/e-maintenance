@@ -417,6 +417,23 @@ export const DEFAULT_STRINGS: Record<string, UIEntry> = {
         },
     },
 
+    UNPLANNED_REPORT: {
+        label: 'Unplanned Report',
+        plural: 'Unplanned Reports',
+        description:
+            'Records and tracks unplanned maintenance activities, repairs, and troubleshooting performed by Electrical and Instrumental Maintenance personnel for future evaluation and analysis.',
+        create: {
+            header: 'Create Unplanned Report',
+            description:
+                'Record an unplanned maintenance activity, including equipment details, work category, priority, shift, technicians involved, and work documentation.',
+        },
+        edit: {
+            header: 'Edit Unplanned Report',
+            description:
+                'Update the unplanned maintenance report details, work activities, technicians involved, status, and supporting documentation.',
+        },
+    },
+
     INSPECTION_AIR_CONDITIONER: {
         label: 'AC Inspection',
         plural: 'AC Inspections',

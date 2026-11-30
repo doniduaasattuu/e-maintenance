@@ -50,6 +50,13 @@ class PermissionSeeder extends Seeder
             'ImprovementStatus',
             'Improvement',
             'ImprovementImage',
+            'Shift',
+            'UnplannedReportCategory',
+            'UnplannedReportStatus',
+            'UnplannedReportPriority',
+            'UnplannedReport',
+            'UnplannedReportActivity',
+            'UnplannedReportImage',
         ];
 
         $this->generatePermissions($models);

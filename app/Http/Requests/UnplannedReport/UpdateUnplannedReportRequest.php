@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Http\Requests\UnplannedReport;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class UpdateUnplannedReportRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()->can('update_unplannedreport');
+    }
+
+    public function rules(): array
+    {
+        return [
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+
+            'unplanned_report_category_id' => [
+                'required',
+                'integer',
+                'exists:unplanned_report_categories,id',
+            ],
+
+            'unplanned_report_priority_id' => [
+                'required',
+                'integer',
+                'exists:unplanned_report_priorities,id',
+            ],
+
+            'department_id' => [
+                'nullable',
+                'integer',
+                'exists:departments,id',
+            ],
+
+            'work_center_id' => [
+                'nullable',
+                'integer',
+                'exists:work_centers,id',
+            ],
+
+            'equipment_id' => [
+                'nullable',
+                'integer',
+                'exists:equipments,id',
+            ],
+
+            'functional_location_id' => [
+                'nullable',
+                'integer',
+                'exists:functional_locations,id',
+            ],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'title.required' => 'Work description is required.',
+            'title.string' => 'Work description must be a string.',
+            'title.max' => 'Work description may not exceed 255 characters.',
+
+            'description.string' => 'Description must be a string.',
+
+            'unplanned_report_category_id.required' => 'Category is required.',
+            'unplanned_report_category_id.integer' => 'Category is invalid.',
+            'unplanned_report_category_id.exists' => 'Selected category does not exist.',
+
+            'unplanned_report_priority_id.required' => 'Priority is required.',
+            'unplanned_report_priority_id.integer' => 'Priority is invalid.',
+            'unplanned_report_priority_id.exists' => 'Selected priority does not exist.',
+
+            'department_id.integer' => 'Department is invalid.',
+            'department_id.exists' => 'Selected department does not exist.',
+
+            'work_center_id.integer' => 'Work center is invalid.',
+            'work_center_id.exists' => 'Selected work center does not exist.',
+
+            'equipment_id.integer' => 'Equipment is invalid.',
+            'equipment_id.exists' => 'Selected equipment does not exist.',
+
+            'functional_location_id.integer' => 'Functional location is invalid.',
+            'functional_location_id.exists' => 'Selected functional location does not exist.',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'title' => 'work description',
+            'description' => 'description',
+            'unplanned_report_category_id' => 'category',
+            'unplanned_report_priority_id' => 'priority',
+            'department_id' => 'department',
+            'work_center_id' => 'work center',
+            'equipment_id' => 'equipment',
+            'functional_location_id' => 'functional location',
+        ];
+    }
+}

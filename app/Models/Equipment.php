@@ -142,6 +142,11 @@ class Equipment extends Model
 
     public function improvements(): HasMany
     {
-        return $this->hasMany(Improvement::class);
+        return $this->hasMany(Improvement::class, 'equipment_id', 'id');
+    }
+
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class, 'equipment_id', 'id');
     }
 }
