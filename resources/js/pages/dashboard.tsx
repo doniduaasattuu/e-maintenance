@@ -184,21 +184,6 @@ interface DashboardProps {
     }[];
 }
 
-// const equipmentStatusConfig = {
-//     INST: {
-//         label: 'INST',
-//         color: 'var(--chart-1)',
-//     },
-//     AVLB: {
-//         label: 'AVLB',
-//         color: 'var(--chart-2)',
-//     },
-//     RPRD: {
-//         label: 'RPRD',
-//         color: 'var(--chart-3)',
-//     },
-// } satisfies ChartConfig;
-
 export default function Dashboard({
     stats,
     topInspectorsWeekly,

@@ -7,6 +7,7 @@ import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
 import {
     BadgeCheck,
+    Bot,
     Building2,
     DatabaseIcon,
     FolderOpen,
@@ -186,6 +187,16 @@ const mainNavItems: NavItem[] = [
         permission: 'index_repository',
     },
 ];
+
+const otherNavItems: NavItem[] = [
+    {
+        title: 'AI Assistant',
+        href: route('chat'),
+        icon: Bot,
+        permission: 'index_aiassistant',
+    },
+];
+
 const footerNavItems: NavItem[] = [
     {
         title: strings?.USER?.label ?? 'User',
@@ -231,6 +242,7 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                <NavMain groupLabel="Advance" items={otherNavItems} />
             </SidebarContent>
 
             <SidebarFooter>
