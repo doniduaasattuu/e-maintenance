@@ -226,3 +226,14 @@ export const getCurrentDateTime = () => {
 
     return dateTime;
 };
+
+export function generateId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+        const array = new Uint32Array(2);
+        crypto.getRandomValues(array);
+
+        return `${array[0].toString(36)}-${array[1].toString(36)}`;
+    }
+
+    return `${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 9)}`;
+}
