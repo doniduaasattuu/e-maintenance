@@ -7,11 +7,12 @@ import { cn, tableCaption } from '@/lib/utils';
 import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
 import { Meta, UnplannedReport } from '@/types';
 import { router } from '@inertiajs/react';
-import { MoreHorizontalIcon, Trash2, Wrench } from 'lucide-react';
+import { Check, MoreHorizontalIcon, Trash2, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import ButtonAdd from '../button-add';
 import { DateRangePopover } from '../date-range-popover';
-import DialogAddUnplannedReportActivity from '../dialog-add-unplanned-report-activity';
+import DialogCompleteUnplannedReport from '../dialog-complete-unplanned-report';
+import DialogUnplannedReportActivity from '../dialog-unplanned-report-activity';
 import EmptyIcon from '../empty-icon';
 import Filter from '../filter';
 import FilterDepartment from '../filter-department';
@@ -48,7 +49,9 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
     const meta = unplannedReports.meta;
     const caption = tableCaption(meta);
     const [activityDialogOpen, setActivityDialogOpen] = useState<boolean>(false);
+    const [completeDialogOpen, setCompleteDialogOpen] = useState<boolean>(false);
     const [openFilter, setOpenFilter] = useState<boolean>(false);
+    const [focusedRow, setFocusedRow] = useState<string | null>(null);
 
     function handleDeleteUnplannedReport(id: number) {
         router.delete(route('unplanned-reports.destroy', id));
@@ -176,7 +179,11 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
 
                         <TableBody>
                             {unplannedReports.data.map((unplannedReport: UnplannedReport, index: number) => (
-                                <TableRow key={unplannedReport.id}>
+                                <TableRow
+                                    key={unplannedReport.id}
+                                    onClick={() => setFocusedRow(unplannedReport.report_no)}
+                                    className={`${focusedRow === unplannedReport.report_no ? 'bg-muted' : undefined}`}
+                                >
                                     <TableCell className="w-12.5">{meta.from + index}</TableCell>
 
                                     <TableCell className="min-w-60">
@@ -195,10 +202,12 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                                         </div>
                                     </TableCell>
 
-                                    <TableCell className="align-top">
+                                    <TableCell className="max-w-80 align-top">
                                         <div className="flex flex-col gap-2 self-start">
-                                            <span>{unplannedReport.title}</span>
-                                            <span className="text-muted-foreground line-clamp-2 text-xs">{unplannedReport.description}</span>
+                                            <span className="truncate">{unplannedReport.title}</span>
+                                            <span className="text-muted-foreground line-clamp-1 text-xs text-wrap">
+                                                {unplannedReport.description ?? 'No description provided.'}
+                                            </span>
                                         </div>
                                     </TableCell>
 
@@ -241,15 +250,28 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 {!unplannedReport.deleted_at && (
-                                                    <DropdownMenuItem
-                                                        onClick={() => {
-                                                            setActivityDialogOpen(true);
-                                                            setSelectedUnplannedReport(unplannedReport);
-                                                        }}
-                                                    >
-                                                        <Wrench />
-                                                        Add Activity
-                                                    </DropdownMenuItem>
+                                                    <>
+                                                        <DropdownMenuItem
+                                                            onClick={() => {
+                                                                setActivityDialogOpen(true);
+                                                                setSelectedUnplannedReport(unplannedReport);
+                                                            }}
+                                                        >
+                                                            <Wrench />
+                                                            Add Activity
+                                                        </DropdownMenuItem>
+                                                        {unplannedReport.status?.code !== 'COMPLETED' && (
+                                                            <DropdownMenuItem
+                                                                onClick={() => {
+                                                                    setCompleteDialogOpen(true);
+                                                                    setSelectedUnplannedReport(unplannedReport);
+                                                                }}
+                                                            >
+                                                                <Check />
+                                                                Mark as Completed
+                                                            </DropdownMenuItem>
+                                                        )}
+                                                    </>
                                                 )}
 
                                                 {unplannedReport.can.delete && !unplannedReport.deleted_at && (
@@ -293,12 +315,16 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
             <GeneratePagination meta={meta} />
 
             {selectedUnplannedReport && (
-                <DialogAddUnplannedReportActivity
-                    unplannedReport={selectedUnplannedReport}
-                    open={activityDialogOpen}
-                    onOpenChange={setActivityDialogOpen}
-                    referenceData={referenceData}
-                />
+                <>
+                    <DialogUnplannedReportActivity
+                        mode="create"
+                        unplannedReport={selectedUnplannedReport}
+                        open={activityDialogOpen}
+                        onOpenChange={setActivityDialogOpen}
+                        referenceData={referenceData}
+                    />
+                    <DialogCompleteUnplannedReport report={selectedUnplannedReport} open={completeDialogOpen} onOpenChange={setCompleteDialogOpen} />
+                </>
             )}
         </>
     );

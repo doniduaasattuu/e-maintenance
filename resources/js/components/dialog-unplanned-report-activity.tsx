@@ -18,18 +18,20 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { cn, handleImageUploadHelper } from '@/lib/utils';
 
 import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
-import { Shift, UnplannedReport, User } from '@/types';
+import { Shift, UnplannedReport, UnplannedReportActivity, User } from '@/types';
 
 import { useForm } from '@inertiajs/react';
 import { Check, ListChecks } from 'lucide-react';
 
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
+import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from 'react';
 import { Checkbox } from './ui/checkbox';
 
 interface DialogAddUnplannedReportActivityProps extends UnplannedReportCreateProps {
     unplannedReport: UnplannedReport;
     open: boolean;
+    mode: DialogMode;
     onOpenChange: (open: boolean) => void;
+    activity?: UnplannedReportActivity | null;
 }
 
 interface AddUnplannedReportActivityFormData {
@@ -41,35 +43,37 @@ interface AddUnplannedReportActivityFormData {
     technician_ids: string[];
     images: File[] | null;
     mark_as_completed: boolean;
+    mode: 'create' | 'edit';
 }
 
-function getCurrentDate(): string {
-    return new Date().toISOString().split('T')[0];
-}
+type DialogMode = 'create' | 'edit';
 
-export default function DialogAddUnplannedReportActivity({
+export default function DialogUnplannedReportActivity({
     open,
     onOpenChange,
+    mode,
     referenceData,
     unplannedReport,
+    activity,
 }: DialogAddUnplannedReportActivityProps) {
     const shifts = referenceData.shifts.data ?? [];
-
     const compressImage = useImageCompressor();
     const isMobile = useIsMobile();
-
     const [isCompressing, setIsCompressing] = useState(false);
     const [technicianPopoverOpen, setTechnicianPopoverOpen] = useState(false);
 
-    const { data, setData, post, errors, processing, reset } = useForm<AddUnplannedReportActivityFormData>({
-        activity_date: getCurrentDate(),
-        shift_id: referenceData.defaultShift?.id.toString() ?? '',
-        cause: '',
-        action_taken: '',
-        notes: '',
-        technician_ids: [],
+    const { data, setData, post, patch, errors, processing, reset } = useForm<AddUnplannedReportActivityFormData>({
+        activity_date: activity?.activity_date
+            ? new Date(activity?.activity_date).toISOString().split('T')[0]
+            : new Date().toISOString().split('T')[0],
+        shift_id: activity?.shift_id?.toString() ?? referenceData.defaultShift?.id.toString() ?? '',
+        cause: activity?.cause ?? '',
+        action_taken: activity?.action_taken ?? '',
+        notes: activity?.notes ?? '',
+        technician_ids: activity?.technicians?.map((technician) => technician.id.toString()) ?? [],
         images: [],
-        mark_as_completed: true,
+        mark_as_completed: unplannedReport.status?.code === 'COMPLETED',
+        mode: mode,
     });
 
     const selectedTechnicians = data.technician_ids;
@@ -90,43 +94,64 @@ export default function DialogAddUnplannedReportActivity({
         });
     };
 
-    useEffect(() => {
-        if (open) {
-            reset();
+    const getInitialData = useCallback(
+        (): AddUnplannedReportActivityFormData => ({
+            activity_date: activity?.activity_date
+                ? new Date(activity?.activity_date).toISOString().split('T')[0]
+                : new Date().toISOString().split('T')[0],
+            shift_id: activity?.shift_id?.toString() ?? referenceData.defaultShift?.id.toString() ?? '',
+            cause: activity?.cause ?? '',
+            action_taken: activity?.action_taken ?? '',
+            notes: activity?.notes ?? '',
+            technician_ids: activity?.technicians?.map((technician) => technician.id.toString()) ?? [],
+            images: [],
+            mark_as_completed: unplannedReport.status?.code === 'COMPLETED',
+            mode: mode,
+        }),
+        [activity, referenceData.defaultShift?.id, unplannedReport.status?.code, mode],
+    );
 
-            setData({
-                activity_date: getCurrentDate(),
-                shift_id: referenceData.defaultShift?.id.toString() ?? '',
-                cause: '',
-                action_taken: '',
-                notes: '',
-                technician_ids: [],
-                images: [],
-                mark_as_completed: true,
-            });
-        }
-    }, [open, referenceData.defaultShift?.id, reset, setData]);
+    useEffect(() => {
+        if (!open) return;
+
+        setData(getInitialData());
+        setTechnicianPopoverOpen(false);
+    }, [getInitialData, open, setData]);
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
 
-        post(route('unplanned-reports.activities.store', unplannedReport.id), {
+        const options = {
             preserveScroll: true,
             onSuccess: () => {
                 onOpenChange(false);
                 reset();
             },
-        });
+        };
+
+        if (mode === 'create') {
+            post(route('unplanned-reports.activities.store', unplannedReport.id), options);
+        } else {
+            patch(
+                route('unplanned-reports.activities.update', {
+                    unplannedReport: unplannedReport.id,
+                    unplannedReportActivity: activity!.id,
+                }),
+                options,
+            );
+        }
     };
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+            <DialogContent className="max-h-[90vh] overflow-y-scroll sm:max-w-xl">
                 <DialogHeader>
-                    <DialogTitle>Add Activity</DialogTitle>
+                    <DialogTitle>{mode === 'create' ? 'Add Activity' : 'Edit Activity'}</DialogTitle>
 
                     <DialogDescription>
-                        Record additional maintenance work for <span className="text-foreground font-medium">{unplannedReport.report_no}</span>.
+                        {mode === 'create'
+                            ? `Record additional maintenance work for ${unplannedReport.report_no}.`
+                            : `Update maintenance activity for ${unplannedReport.report_no}.`}{' '}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -325,7 +350,6 @@ export default function DialogAddUnplannedReportActivity({
                     />
 
                     {/* Completion */}
-
                     <FieldLabel>
                         <Field orientation="horizontal">
                             <Checkbox
@@ -351,34 +375,6 @@ export default function DialogAddUnplannedReportActivity({
                         </Field>
                     </FieldLabel>
 
-                    {/*                     
-                    <div className="rounded-lg border p-4">
-                        <label htmlFor="mark_as_completed" className="flex cursor-pointer items-start gap-3">
-                            <input
-                                id="mark_as_completed"
-                                type="checkbox"
-                                checked={data.mark_as_completed}
-                                onChange={(e) => setData('mark_as_completed', e.target.checked)}
-                                disabled={processing}
-                                className="mt-1"
-                            />
-
-                            <div className="space-y-2">
-                                <p className="text-sm font-medium">Mark as completed</p>
-
-                                <p className="text-muted-foreground text-sm">
-                                    If checked, the report status will be set to Completed. Otherwise, it will remain In Progress.
-                                </p>
-
-                                {unplannedReport.status?.code === 'COMPLETED' && (
-                                    <p className="text-sm text-amber-600">
-                                        This report is currently completed. Adding an activity will reopen it unless you mark it as completed.
-                                    </p>
-                                )}
-                            </div>
-                        </label>
-                    </div> */}
-
                     <DialogFooter className="gap-2">
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={processing}>
                             Cancel
@@ -395,7 +391,7 @@ export default function DialogAddUnplannedReportActivity({
                                 data.technician_ids.length === 0
                             }
                         >
-                            {processing ? 'Saving...' : 'Add Activity'}
+                            {processing ? 'Saving...' : mode === 'create' ? 'Add Activity' : 'Save Changes'}
                         </Button>
                     </DialogFooter>
                 </form>

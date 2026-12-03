@@ -207,15 +207,19 @@ export const getCurrentTime = () => {
     return time;
 };
 
-export const getCurrentDate = () => {
-    const d = new Date();
-    const year = d.getFullYear();
-    const month = d.getMonth();
-    const gdate = d.getDate();
+export const getCurrentDate = (timeZone = 'Asia/Jakarta'): string => {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(new Date());
 
-    const date = `${year}-${month}-${gdate}`;
+    const year = parts.find((p) => p.type === 'year')?.value;
+    const month = parts.find((p) => p.type === 'month')?.value;
+    const day = parts.find((p) => p.type === 'day')?.value;
 
-    return date;
+    return `${year}-${month}-${day}`;
 };
 
 export const getCurrentDateTime = () => {

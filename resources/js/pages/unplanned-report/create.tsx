@@ -82,7 +82,7 @@ export default function Create({ referenceData }: UnplannedReportCreateProps) {
         cause: '',
         action_taken: '',
         notes: '',
-        technician_ids: [],
+        technician_ids: [String(user.id)],
         images: [],
     });
 

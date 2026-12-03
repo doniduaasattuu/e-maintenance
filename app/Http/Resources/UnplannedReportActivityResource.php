@@ -32,6 +32,10 @@ class UnplannedReportActivityResource extends JsonResource
             'notes' => $this->notes,
             'created_at' => $this->created_at ? $this->created_at?->toFormattedDateString() : $this->created_at,
             'updated_at' => $this->updated_at ? $this->updated_at?->toFormattedDateString() : $this->updated_at,
+
+            'can' => [
+                'update' => $request->user()->can('update', $this->resource),
+            ]
         ];
     }
 }

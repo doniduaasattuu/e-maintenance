@@ -242,7 +242,7 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
-                <NavMain groupLabel="Advance" items={otherNavItems} />
+                <NavMain groupLabel="Advanced" items={otherNavItems} />
             </SidebarContent>
 
             <SidebarFooter>

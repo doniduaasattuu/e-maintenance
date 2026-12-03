@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UnplannedReport\CompleteUnplannedReportRequest;
 use App\Http\Requests\UnplannedReport\StoreUnplannedReportRequest;
 use App\Http\Requests\UnplannedReport\UpdateUnplannedReportRequest;
 use App\Http\Requests\UnplannedReportActivity\StoreUnplannedReportActivityRequest;
+use App\Http\Requests\UnplannedReportActivity\UpdateUnplannedReportActivityRequest;
 use App\Http\Resources\DepartmentResource;
 use App\Http\Resources\ShiftResource;
 use App\Http\Resources\UnplannedReportCategoryResource;
@@ -16,6 +18,7 @@ use App\Http\Resources\WorkCenterResource;
 use App\Models\Department;
 use App\Models\Shift;
 use App\Models\UnplannedReport;
+use App\Models\UnplannedReportActivity;
 use App\Models\UnplannedReportCategory;
 use App\Models\UnplannedReportPriority;
 use App\Models\UnplannedReportStatus;
@@ -26,8 +29,10 @@ use App\Traits\HasPerPagePreference;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class UnplannedReportController extends Controller
 {
@@ -57,6 +62,7 @@ class UnplannedReportController extends Controller
         Gate::authorize('viewAny', UnplannedReport::class);
 
         $perPage = $this->getPerPage($request);
+        $actor = $request->user();
 
         $unplannedReports = UnplannedReport::with($this->relation)
             ->when($request->start_date && $request->end_date, function ($query) use ($request) {
@@ -80,7 +86,7 @@ class UnplannedReportController extends Controller
                 'statuses' => UnplannedReportStatusResource::collection(UnplannedReportStatus::all()),
                 'departments' => DepartmentResource::collection(Department::all()),
                 'shifts' => ShiftResource::collection(Shift::all()),
-                'technicians' => UserResource::collection(User::all()),
+                'technicians' => UserResource::collection($actor->department_id ? User::where('department_id', $actor->department_id)->get() : User::all()),
                 'defaultShift' => $this->unplannedReportService->defaultShift(),
             ],
             'filters' => [
@@ -93,9 +99,10 @@ class UnplannedReportController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Request $request)
     {
         Gate::authorize('create_unplannedreport');
+        $actor = $request->user();
 
         return Inertia::render('unplanned-report/create', [
             'referenceData' => [
@@ -105,7 +112,7 @@ class UnplannedReportController extends Controller
                 'statuses' => UnplannedReportStatusResource::collection(UnplannedReportStatus::all()),
                 'departments' => DepartmentResource::collection(Department::all()),
                 'shifts' => ShiftResource::collection(Shift::all()),
-                'technicians' => UserResource::collection(User::all()),
+                'technicians' => UserResource::collection($actor->department_id ? User::where('department_id', $actor->department_id)->get() : User::all()),
                 'defaultShift' => $this->unplannedReportService->defaultShift(),
             ],
         ]);
@@ -136,9 +143,11 @@ class UnplannedReportController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(UnplannedReport $unplannedReport)
+    public function show(Request $request, UnplannedReport $unplannedReport)
     {
         Gate::authorize('show_unplannedreport');
+
+        $actor = $request->user();
 
         $unplannedReport->load([
             'category',
@@ -175,7 +184,7 @@ class UnplannedReportController extends Controller
                 'statuses' => UnplannedReportStatusResource::collection(UnplannedReportStatus::all()),
                 'departments' => DepartmentResource::collection(Department::all()),
                 'shifts' => ShiftResource::collection(Shift::all()),
-                'technicians' => UserResource::collection(User::all()),
+                'technicians' => UserResource::collection($actor->department_id ? User::where('department_id', $actor->department_id)->get() : User::all()),
             ],
         ]);
     }
@@ -257,5 +266,55 @@ class UnplannedReportController extends Controller
             'type' => 'success',
             'description' => 'Activity added successfully.',
         ]);
+    }
+
+    public function updateActivity(
+        UpdateUnplannedReportActivityRequest $request,
+        UnplannedReport $unplannedReport,
+        UnplannedReportActivity $unplannedReportActivity,
+        UnplannedReportService $unplannedReportService,
+    ) {
+        try {
+            $unplannedReportService->updateActivity(
+                unplannedReport: $unplannedReport,
+                activity: $unplannedReportActivity,
+                data: $request->validated(),
+                actorId: (int) $request->user()->id,
+            );
+
+            return back()->with('message', [
+                'type' => 'success',
+                'description' => 'Activity updated successfully.',
+            ]);
+        } catch (Throwable $e) {
+            return back()->with('message', [
+                'type' => 'success',
+                'description' => $e->getMessage() ?? 'Failed update successfully.',
+            ]);
+        }
+    }
+
+    public function complete(
+        CompleteUnplannedReportRequest $request,
+        UnplannedReport $unplannedReport,
+        UnplannedReportService $unplannedReportService,
+    ) {
+        try {
+            $unplannedReportService->complete(
+                unplannedReport: $unplannedReport,
+                data: $request->validated(),
+                actorId: (int) $request->user()->id,
+            );
+
+            return back()->with('message', [
+                'type' => 'success',
+                'description' => 'Unplanned report completed successfully.',
+            ]);
+        } catch (Throwable $e) {
+            return back()->with('message', [
+                'type' => 'error',
+                'description' => $e->getMessage() ?? 'Failed to completed unplanned report ' . $unplannedReport->report_id . '.',
+            ]);
+        }
     }
 }

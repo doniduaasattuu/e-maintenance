@@ -45,9 +45,10 @@ class UnplannedReportService
     public function create(array $data, int $actorId): UnplannedReport
     {
         $storedImages = [];
+        $now = Carbon::now('Asia/Jakarta');
 
         try {
-            return DB::transaction(function () use ($data, $actorId, $storedImages) {
+            return DB::transaction(function () use ($data, $actorId, $storedImages, $now) {
                 /*
             |--------------------------------------------------------------------------
             | 1. Create Unplanned Report
@@ -70,9 +71,9 @@ class UnplannedReportService
                     'equipment_id' => $data['equipment_id'] ?? null,
                     'functional_location_id' => $data['functional_location_id'] ?? null,
                     'reported_by' => $actorId,
-                    'reported_at' => now(),
+                    'reported_at' => $now,
                     'completed_at' => $data['mark_as_completed']
-                        ? now()
+                        ? $now
                         : null,
                 ]);
 
@@ -273,6 +274,7 @@ class UnplannedReportService
         int $actorId,
     ): UnplannedReport {
         $storedImages = [];
+        $now = Carbon::now("Asia/Jakarta");
 
         try {
             return DB::transaction(function () use (
@@ -280,6 +282,7 @@ class UnplannedReportService
                 $data,
                 $actorId,
                 $storedImages,
+                $now,
             ) {
                 /*
             |--------------------------------------------------------------------------
@@ -313,10 +316,8 @@ class UnplannedReportService
             |--------------------------------------------------------------------------
             */
 
-                $createdAt = now();
-
                 $activityDate = Carbon::parse($data['activity_date'])
-                    ->setTimeFrom($createdAt);
+                    ->setTimeFrom($now);
 
                 $activity = $report->activities()->create([
                     'shift_id' => $data['shift_id'],
@@ -379,7 +380,7 @@ class UnplannedReportService
                     $report->update([
                         'unplanned_report_status_id' => $newStatus->id,
                         'completed_at' => $data['mark_as_completed']
-                            ? $createdAt
+                            ? $now
                             : null,
                     ]);
 
@@ -450,34 +451,150 @@ class UnplannedReportService
     }
 
     public function updateActivity(
+        UnplannedReport $unplannedReport,
         UnplannedReportActivity $activity,
-        array $data
-    ): UnplannedReportActivity {
-        return DB::transaction(function () use ($activity, $data) {
-            $allowedFields = [
-                'shift_id',
-                'activity_date',
-                'cause',
-                'action_taken',
-                'notes',
-            ];
+        array $data,
+        int $actorId,
+    ): UnplannedReport {
+        if ($activity->unplanned_report_id !== $unplannedReport->id) {
+            abort(404);
+        }
 
-            $activity->update(Arr::only($data, $allowedFields));
+        $storedImages = [];
+        $directoryPath = $this->storagePath . '/' . $unplannedReport->report_no;
 
-            if (array_key_exists('technician_ids', $data)) {
-                $this->syncTechnicians(
-                    $activity,
-                    $data['technician_ids'] ?? []
+        try {
+            return DB::transaction(function () use (
+                $unplannedReport,
+                $activity,
+                $data,
+                $actorId,
+                $storedImages,
+                $directoryPath,
+            ) {
+                $now = Carbon::now('Asia/Jakarta');
+
+                $report = UnplannedReport::query()
+                    ->lockForUpdate()
+                    ->findOrFail($unplannedReport->id);
+
+                $activity = $report->activities()
+                    ->lockForUpdate()
+                    ->findOrFail($activity->id);
+
+                // Update activity data
+                $activity->update([
+                    'activity_date' => Carbon::parse($data['activity_date'])
+                        ->setTimeFrom(now()),
+                    'shift_id' => $data['shift_id'],
+                    'cause' => $data['cause'] ?? null,
+                    'action_taken' => $data['action_taken'],
+                    'notes' => $data['notes'] ?? null,
+                ]);
+
+                // Update technicians
+                $activity->technicians()->sync(
+                    array_unique($data['technician_ids'])
                 );
+
+                // Append new images without deleting existing images
+                if (request()->hasFile('images')) {
+                    foreach (request()->file('images') as $image) {
+                        $path = $image->store($directoryPath, 'public');
+
+                        if (!$path) {
+                            throw new \RuntimeException(
+                                'Failed to upload unplanned report image.'
+                            );
+                        }
+
+                        $storedImages[] = $path;
+
+                        UnplannedReportImage::create([
+                            'unplanned_report_id' => $unplannedReport->id,
+                            'unplanned_report_activity_id' => $activity->id,
+                            'path' => $path,
+                            'category' => null,
+                            'uploaded_by' => $actorId,
+                            'original_name' => $image->getClientOriginalName() ?? 'Untitled',
+                        ]);
+                    }
+                }
+
+                // foreach ($data['images'] ?? [] as $image) {
+                //     if (!$image instanceof UploadedFile || !$image->isValid()) {
+                //         throw new \RuntimeException('Invalid uploaded image.');
+                //     }
+
+                //     $path = $image->store($directory, $this->disk);
+
+                //     if (!$path) {
+                //         throw new \RuntimeException('Failed to store uploaded image.');
+                //     }
+
+                //     $storedImages[] = $path;
+
+                //     $activity->images()->create([
+                //         'path' => $path,
+                //         'category' => null,
+                //     ]);
+                // }
+
+                // Update report status
+                $currentStatus = $report->status;
+
+                $newStatusCode = $data['mark_as_completed']
+                    ? 'COMPLETED'
+                    : 'IN_PROGRESS';
+
+                $newStatus = UnplannedReportStatus::query()
+                    ->where('code', $newStatusCode)
+                    ->firstOrFail();
+
+                if ($currentStatus?->code !== $newStatusCode) {
+                    $report->update([
+                        'unplanned_report_status_id' => $newStatus->id,
+                        'completed_at' => $newStatusCode === 'COMPLETED'
+                            ? $now
+                            : null,
+                    ]);
+
+                    $this->recordStatusHistory(
+                        unplannedReport: $report,
+                        fromStatusId: $currentStatus?->id,
+                        toStatusId: $newStatus->id,
+                        actorId: $actorId,
+                        note: $newStatusCode === 'COMPLETED'
+                            ? 'Report marked as completed.'
+                            : 'Report reopened by updating an activity.',
+                    );
+                }
+
+                return $report->refresh()->load([
+                    'category',
+                    'status',
+                    'priority',
+                    'department',
+                    'workCenter',
+                    'equipment',
+                    'functionalLocation',
+                    'reporter',
+                    'activities.shift',
+                    'activities.recorder',
+                    'activities.technicians',
+                    'activities.images',
+                    'statusHistories.fromStatus',
+                    'statusHistories.toStatus',
+                    'statusHistories.editor',
+                ]);
+            });
+        } catch (Throwable $exception) {
+            if (!empty($storedImages)) {
+                Storage::disk($this->disk)->delete($storedImages);
             }
 
-            return $activity->refresh()->load([
-                'shift',
-                'recorder',
-                'technicians',
-                'images',
-            ]);
-        });
+            throw $exception;
+        }
     }
 
     public function deleteActivity(UnplannedReportActivity $activity): bool
@@ -520,6 +637,7 @@ class UnplannedReportService
                 ->findOrFail($unplannedReport->id);
 
             $currentStatusId = $unplannedReport->unplanned_report_status_id;
+            $now = Carbon::now('Asia/Jakarta');
 
             $newStatus = $this->getStatusByCode($statusCode);
 
@@ -530,7 +648,7 @@ class UnplannedReportService
             $unplannedReport->update([
                 'unplanned_report_status_id' => $newStatus->id,
                 'completed_at' => $statusCode === 'COMPLETED'
-                    ? now()
+                    ? $now
                     : null,
             ]);
 
@@ -581,5 +699,69 @@ class UnplannedReportService
             });
 
         return $defaultShift;
+    }
+
+    public function complete(
+        UnplannedReport $unplannedReport,
+        array $data,
+        int $actorId,
+    ): UnplannedReport {
+        return DB::transaction(function () use (
+            $unplannedReport,
+            $data,
+            $actorId,
+        ) {
+            $report = UnplannedReport::query()
+                ->lockForUpdate()
+                ->findOrFail($unplannedReport->id);
+
+            $currentStatus = $report->status;
+
+            // Prevent duplicate status history
+            if ($currentStatus?->code === 'COMPLETED') {
+                return $report->load([
+                    'status',
+                    'statusHistories.status',
+                    'statusHistories.reporter',
+                ]);
+            }
+
+            $completedStatus = UnplannedReportStatus::query()
+                ->where('code', 'COMPLETED')
+                ->firstOrFail();
+
+            $report->update([
+                'unplanned_report_status_id' => $completedStatus->id,
+                'completed_at' => now(),
+            ]);
+
+            $this->recordStatusHistory(
+                unplannedReport: $report,
+                fromStatusId: $currentStatus?->id,
+                toStatusId: $completedStatus->id,
+                actorId: $actorId,
+                note: filled($data['note'] ?? null)
+                    ? $data['note']
+                    : 'Report marked as completed.',
+            );
+
+            return $report->refresh()->load([
+                'category',
+                'status',
+                'priority',
+                'department',
+                'workCenter',
+                'equipment',
+                'functionalLocation',
+                'reporter',
+                'activities.shift',
+                'activities.recorder',
+                'activities.technicians',
+                'activities.images',
+                'statusHistories.fromStatus',
+                'statusHistories.toStatus',
+                'statusHistories.editor',
+            ]);
+        });
     }
 }

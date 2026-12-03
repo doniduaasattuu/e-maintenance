@@ -5,7 +5,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 
 import AppLayout from '@/layouts/app-layout';
-import { BreadcrumbItem } from '@/types';
+import { AIModel, BreadcrumbItem } from '@/types';
 
 import { MarkdownMessage } from '@/components/markdown-message';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
@@ -43,11 +43,16 @@ const suggestions = [
     'Bantu rapikan catatan handover pergantian shift maintenance',
 ];
 
-export default function Chat() {
+interface ChatProps {
+    models: AIModel[];
+}
+
+export default function Chat({ models }: ChatProps) {
     const [messages, setMessages] = React.useState<ChatMessage[]>([]);
     const [input, setInput] = React.useState('');
     const [processing, setProcessing] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
+    const [selectedModel, setSelectedModel] = React.useState(models.find((model) => model.id == 'gemini-3.5-flash-lite')?.id ?? models[0].id);
 
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
     const messagesEndRef = React.useRef<HTMLDivElement>(null);
@@ -81,6 +86,7 @@ export default function Chat() {
         try {
             const response = await axios.post<ChatResponse>(route('chat.send'), {
                 message: content,
+                model: selectedModel,
             });
 
             const assistantMessage: ChatMessage = {
@@ -93,7 +99,6 @@ export default function Chat() {
             setMessages((previous) => [...previous, assistantMessage]);
         } catch (err) {
             console.error('Chat request failed:', err);
-            console.log(JSON.stringify(err));
 
             const errorMessage = axios.isAxiosError(err)
                 ? (err.response?.data?.message ?? 'Terjadi kesalahan saat menghubungi AI.')
@@ -217,7 +222,6 @@ export default function Chat() {
                                             </Bubble>
                                         ) : (
                                             <MarkdownMessage content={message.content} />
-                                            // <div className="max-w-full text-sm leading-7 wrap-break-word whitespace-pre-wrap">{message.content}</div>
                                         )}
 
                                         {message.role === 'assistant' && (
@@ -278,6 +282,26 @@ export default function Chat() {
                 {/* Input */}
                 <div className="bg-background border-t px-4 py-4">
                     <form onSubmit={handleSubmit} className="mx-auto max-w-4xl">
+                        <div className="mb-2 flex items-center justify-between">
+                            <label htmlFor="model" className="text-muted-foreground text-xs font-medium">
+                                AI Model
+                            </label>
+
+                            <select
+                                id="model"
+                                value={selectedModel}
+                                onChange={(event) => setSelectedModel(event.target.value)}
+                                disabled={processing}
+                                className="border-input bg-background text-foreground focus:ring-ring max-w-xs rounded-lg border px-3 py-1.5 text-xs outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {models.map((model) => (
+                                    <option key={model.id} value={model.id}>
+                                        {model.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
                         <div className="bg-background focus-within:border-primary/50 focus-within:ring-primary/10 relative rounded-2xl border shadow-sm transition-colors focus-within:ring-2">
                             <Textarea
                                 ref={textareaRef}

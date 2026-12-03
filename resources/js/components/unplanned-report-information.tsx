@@ -54,7 +54,7 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
                     <div className="space-y-2">
                         <h3 className="text-sm font-medium">Description</h3>
 
-                        <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-line">
+                        <p className="text-muted-foreground truncate text-sm leading-relaxed whitespace-pre-line">
                             {unplannedReport.description || 'No description provided.'}
                         </p>
                     </div>
