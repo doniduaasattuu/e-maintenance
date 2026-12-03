@@ -1,22 +1,30 @@
 import { useState } from 'react';
 
-import { CalendarDays, Clock3, ImageIcon, UserRound, UsersRound, Wrench } from 'lucide-react';
+import { CalendarDays, Clock3, Edit, HardHat, ImageIcon, UserRound, UsersRound, Wrench } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
+import { useIsMobile } from '@/hooks/use-mobile';
 import { formatDateString } from '@/lib/utils';
+import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
 import { UnplannedReport, UnplannedReportActivity, UnplannedReportImage } from '@/types';
+import DialogAddUnplannedReportActivity from './dialog-unplanned-report-activity';
 import Lightbox from './light-box';
+import { Button } from './ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
-interface Props {
+interface Props extends UnplannedReportCreateProps {
     unplannedReport: UnplannedReport;
 }
 
-export default function UnplannedReportActivities({ unplannedReport }: Props) {
+export default function UnplannedReportActivities({ unplannedReport, referenceData }: Props) {
     const [selectedImage, setSelectedImage] = useState<UnplannedReportImage | null>(null);
+    const [openEditDialog, setOpenEditDialog] = useState<boolean>(false);
+    const [selectedActivity, setSelectedActivity] = useState<UnplannedReportActivity | null>(null);
+    const isMobile = useIsMobile();
 
     return (
         <>
@@ -24,7 +32,7 @@ export default function UnplannedReportActivities({ unplannedReport }: Props) {
             <Card>
                 <CardHeader>
                     <div className="flex items-center gap-2">
-                        <Wrench className="text-muted-foreground size-5" />
+                        <HardHat className="text-muted-foreground size-5" />
                         <CardTitle className="text-base">Report Activities</CardTitle>
 
                         <Badge variant="secondary" className="ml-auto">
@@ -42,13 +50,18 @@ export default function UnplannedReportActivities({ unplannedReport }: Props) {
                                 return (
                                     <div key={activity.id} className="relative flex gap-4">
                                         {/* Timeline */}
-                                        <div className="relative flex flex-col items-center">
-                                            <div className="bg-primary/10 text-primary border-primary/20 relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full border">
-                                                <span className="text-sm">{index + 1}</span>
-                                            </div>
+                                        {unplannedReport.activities && unplannedReport?.activities?.length > 1 && !isMobile && (
+                                            <div className="relative flex flex-col items-center">
+                                                <div className="bg-primary/10 text-primary border-primary/20 relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full border">
+                                                    {/* <span className="text-sm">{index + 1}</span> */}
+                                                    <span className="text-sm">
+                                                        <Wrench className="size-4" />
+                                                    </span>
+                                                </div>
 
-                                            {!isLast && <div className="bg-border absolute top-9 -bottom-8 w-px" />}
-                                        </div>
+                                                {!isLast && <div className="bg-border absolute top-9 -bottom-8 w-px" />}
+                                            </div>
+                                        )}
 
                                         {/* Activity Content */}
                                         <div className="min-w-0 flex-1 space-y-4 pb-2">
@@ -64,16 +77,31 @@ export default function UnplannedReportActivities({ unplannedReport }: Props) {
                                                         </span>
 
                                                         {activity.shift && (
-                                                            <span className="flex items-center gap-1.5">
-                                                                <Clock3 className="size-3.5" />
-                                                                {activity.shift.name}
-                                                                {activity.shift.time ? ` · ${activity.shift.time}` : ''}
-                                                            </span>
+                                                            <Tooltip>
+                                                                <TooltipContent>{activity.shift.time ? `${activity.shift.time}` : ''}</TooltipContent>
+                                                                <TooltipTrigger>
+                                                                    <span className="flex items-center gap-1.5">
+                                                                        <Clock3 className="size-3.5" />
+                                                                        {activity.shift.name}
+                                                                    </span>
+                                                                </TooltipTrigger>
+                                                            </Tooltip>
                                                         )}
                                                     </div>
                                                 </div>
 
-                                                <Badge variant="outline">Activity #{index + 1}</Badge>
+                                                {activity.can.update && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => {
+                                                            setOpenEditDialog(true);
+                                                            setSelectedActivity(activity);
+                                                        }}
+                                                    >
+                                                        <Edit /> Edit
+                                                    </Button>
+                                                )}
                                             </div>
 
                                             {/* Cause & Action */}
@@ -129,8 +157,8 @@ export default function UnplannedReportActivities({ unplannedReport }: Props) {
                                                                 const src = `/storage/${image.path}`;
 
                                                                 return (
-                                                                    <CarouselItem key={image.id} className="basis-1/2 sm:basis-1/3 lg:basis-1/4">
-                                                                        <div className="space-y-2">
+                                                                    <CarouselItem key={image.id} className="basis-full sm:basis-1/3 lg:basis-1/4">
+                                                                        <div className="min-w-0 space-y-2">
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => setSelectedImage(image)}
@@ -175,8 +203,8 @@ export default function UnplannedReportActivities({ unplannedReport }: Props) {
                                             )}
 
                                             {/* People Information */}
-                                            <div className="bg-muted/30 flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-start sm:justify-between">
-                                                <div className="flex min-w-0 items-start gap-2">
+                                            <div className="bg-muted/30 flex flex-col gap-4 rounded-md border p-3 sm:flex-row sm:items-start sm:justify-between">
+                                                <div className="flex items-start gap-2">
                                                     <UserRound className="text-muted-foreground size-4 shrink-0" />
 
                                                     <div className="min-w-0 space-y-0.5">
@@ -230,6 +258,17 @@ export default function UnplannedReportActivities({ unplannedReport }: Props) {
             </Card>
 
             {selectedImage && <Lightbox image={selectedImage} onClose={() => setSelectedImage(null)} />}
+
+            {selectedActivity && (
+                <DialogAddUnplannedReportActivity
+                    mode="edit"
+                    open={openEditDialog}
+                    activity={selectedActivity}
+                    onOpenChange={setOpenEditDialog}
+                    referenceData={referenceData}
+                    unplannedReport={unplannedReport}
+                />
+            )}
         </>
     );
 }

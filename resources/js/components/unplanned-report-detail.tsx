@@ -54,7 +54,7 @@ export default function UnplannedReportDetail({ unplannedReport, referenceData }
             <div className="grid w-full grid-cols-1 gap-4 xl:grid-cols-5">
                 <div className="col-span-1 grid gap-4 xl:col-span-3">
                     <UnplannedReportInformation referenceData={referenceData} unplannedReport={unplannedReport} />
-                    <UnplannedReportActivities unplannedReport={unplannedReport} />
+                    <UnplannedReportActivities referenceData={referenceData} unplannedReport={unplannedReport} />
                 </div>
 
                 <div className="col-span-1 xl:col-span-2">

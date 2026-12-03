@@ -16,7 +16,7 @@ import { ChevronRight } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 
-export function NavMain({ items = [] }: { items: NavItem[] }) {
+export function NavMain({ items = [], groupLabel = 'Menu' }: { items: NavItem[]; groupLabel?: string }) {
     const { can, hasAnyRole } = usePermissions();
     const { notifications } = usePage<SharedData>().props;
     const auditOpen = notifications.findings.audit_open;
@@ -24,7 +24,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
 
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>Menu</SidebarGroupLabel>
+            <SidebarGroupLabel>{groupLabel}</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item: NavItem, index: number) => {
                     const roleAllowed = !item.roles || hasAnyRole(item.roles);

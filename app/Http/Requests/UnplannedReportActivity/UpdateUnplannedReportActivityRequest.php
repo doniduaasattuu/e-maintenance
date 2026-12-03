@@ -6,101 +6,70 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateUnplannedReportActivityRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            'shift_id' => [
-                'sometimes',
-                'required',
-                'integer',
-                'exists:shifts,id',
-            ],
+            'activity_date' => ['required', 'date'],
+            'shift_id' => ['required', 'integer', 'exists:shifts,id'],
+            'cause' => ['nullable', 'string'],
+            'action_taken' => ['required', 'string'],
+            'notes' => ['nullable', 'string'],
 
-            'activity_date' => [
-                'sometimes',
-                'required',
-                'date',
-            ],
-
-            'cause' => [
-                'sometimes',
-                'nullable',
-                'string',
-            ],
-
-            'action_taken' => [
-                'sometimes',
-                'required',
-                'string',
-            ],
-
-            'notes' => [
-                'sometimes',
-                'nullable',
-                'string',
-            ],
-
-            'technician_ids' => [
-                'sometimes',
-                'nullable',
-                'array',
-            ],
-
+            'technician_ids' => ['required', 'array', 'min:1'],
             'technician_ids.*' => [
                 'required',
                 'integer',
                 'distinct',
                 'exists:users,id',
             ],
+
+            'images' => ['nullable', 'array'],
+            'images.*' => [
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:5120',
+            ],
+
+            'mark_as_completed' => ['required', 'boolean'],
+            'mode' => ['required', 'string', 'in:create,edit']
         ];
     }
 
-    /**
-     * Get custom validation messages.
-     */
     public function messages(): array
     {
         return [
-            'shift_id.required' => 'Please select a shift.',
-            'shift_id.exists' => 'Selected shift is invalid.',
-
-            'activity_date.required' => 'Activity date is required.',
-            'activity_date.date' => 'Activity date must be a valid date.',
-
-            'action_taken.required' => 'Action taken is required.',
-
-            'technician_ids.array' => 'Technicians must be submitted as an array.',
+            'activity_date.required' => 'The activity date field is required.',
+            'activity_date.date' => 'The activity date must be a valid date.',
+            'shift_id.required' => 'The shift field is required.',
+            'shift_id.exists' => 'The selected shift is invalid.',
+            'action_taken.required' => 'The action taken field is required.',
+            'technician_ids.required' => 'At least one technician is required.',
+            'technician_ids.min' => 'At least one technician must be selected.',
+            'technician_ids.*.distinct' => 'A technician cannot be selected more than once.',
             'technician_ids.*.exists' => 'One or more selected technicians are invalid.',
-            'technician_ids.*.distinct' => 'Duplicate technicians are not allowed.',
+            'images.*.image' => 'Each uploaded file must be an image.',
+            'images.*.mimes' => 'Images must be JPG, JPEG, PNG, or WEBP.',
+            'images.*.max' => 'Each image must not exceed 5 MB.',
+            'mark_as_completed.required' => 'The completion status field is required.',
+            'mark_as_completed.boolean' => 'The completion status must be true or false.',
         ];
     }
 
-    /**
-     * Get custom attribute names for validator errors.
-     */
     public function attributes(): array
     {
         return [
-            'shift_id' => 'shift',
             'activity_date' => 'activity date',
-            'cause' => 'cause',
+            'shift_id' => 'shift',
             'action_taken' => 'action taken',
-            'notes' => 'notes',
             'technician_ids' => 'technicians',
             'technician_ids.*' => 'technician',
+            'images.*' => 'image',
+            'mark_as_completed' => 'completion status',
         ];
     }
 }

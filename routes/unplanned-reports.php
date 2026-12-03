@@ -11,6 +11,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         [UnplannedReportController::class, 'addActivity'],
     )->name('unplanned-reports.activities.store');
 
+    // UPDATE ACTIVITY
+    Route::patch(
+        'unplanned-reports/{unplannedReport}/activities/{unplannedReportActivity}',
+        [UnplannedReportController::class, 'updateActivity'],
+    )->name('unplanned-reports.activities.update');
+
     // FORCE DELETE
     Route::delete(
         'unplanned-reports/{unplannedReport}/delete',
@@ -18,6 +24,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     )
         ->withTrashed()
         ->name('unplanned-reports.force-delete');
+
+    Route::patch(
+        'unplanned-reports/{unplannedReport}/complete',
+        [UnplannedReportController::class, 'complete']
+    )
+        ->name('unplanned-reports.complete');
 
     Route::resource('unplanned-reports', UnplannedReportController::class);
 });

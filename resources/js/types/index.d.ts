@@ -714,6 +714,10 @@ export interface UnplannedReportActivity {
     recorder: User;
     technicians: User[] | null;
     images: UnplannedReportImage[] | null;
+
+    can: {
+        update: boolean;
+    };
 }
 
 export interface UnplannedReportImage {
@@ -746,4 +750,10 @@ export interface UnplannedReportStatusHistory {
     fromStatus?: UnplannedReportStatus | null;
     toStatus?: UnplannedReportStatus | null;
     editor?: User | null;
+}
+
+export interface AIModel {
+    id: string;
+    name: string;
+    description: string;
 }

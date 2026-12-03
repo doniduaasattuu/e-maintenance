@@ -83,7 +83,7 @@ export default function UnplannedReportForm({
 
                     <Field>
                         <FieldLabel htmlFor="title">
-                            Work Description
+                            Job Title
                             <RequiredLabel />
                         </FieldLabel>
 
@@ -93,7 +93,7 @@ export default function UnplannedReportForm({
                             value={data.title}
                             autoFocus
                             onChange={(e) => setData('title', e.target.value)}
-                            placeholder="Cleaning scanner"
+                            placeholder="e.g. Replace Palm Sensor Guider DG4 PM7"
                             required
                             disabled={processing}
                         />

@@ -60,6 +60,7 @@ export default function UnplannedReportActivityFields({
             fieldKey: 'images',
         });
     };
+
     return (
         <>
             <div className="grid grid-cols-1 gap-2 space-y-4 sm:grid-cols-2 sm:space-y-0">
@@ -73,6 +74,7 @@ export default function UnplannedReportActivityFields({
                         tabIndex={9}
                         id="activity_date"
                         type="date"
+                        defaultValue={data.activity_date}
                         value={data.activity_date}
                         onChange={(e) => setData('activity_date', e.target.value)}
                         disabled={processing}
