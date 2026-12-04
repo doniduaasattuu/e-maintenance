@@ -81,7 +81,7 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
     return (
         <>
             {withHeader && (
-                <div className="flex justify-between gap-2">
+                <div className="flex justify-between gap-2 space-y-4">
                     <div className="flex justify-between gap-2">
                         <SearchBar value={filters?.query} tabIndex={1} />
                         <PerPageSelector value={filters?.per_page?.toString() ?? '10'} tabIndex={2} />
@@ -97,6 +97,13 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                                 'unplanned-report-status',
                             ]}
                         >
+                            {referenceData.statuses?.data && (
+                                <>
+                                    <FilterUnplannedReportStatus statuses={referenceData.statuses?.data ?? []} />
+                                    <CommandSeparator />
+                                </>
+                            )}
+
                             {referenceData.shifts?.data && (
                                 <>
                                     <FilterShift shifts={referenceData.shifts?.data ?? []} />
@@ -114,13 +121,6 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                             {referenceData.priorities?.data && (
                                 <>
                                     <FilterUnplannedReportPriority priorities={referenceData.priorities?.data ?? []} />
-                                    <CommandSeparator />
-                                </>
-                            )}
-
-                            {referenceData.statuses?.data && (
-                                <>
-                                    <FilterUnplannedReportStatus statuses={referenceData.statuses?.data ?? []} />
                                     <CommandSeparator />
                                 </>
                             )}
@@ -178,133 +178,141 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                         </TableHeader>
 
                         <TableBody>
-                            {unplannedReports.data.map((unplannedReport: UnplannedReport, index: number) => (
-                                <TableRow
-                                    key={unplannedReport.id}
-                                    onClick={() => setFocusedRow(unplannedReport.report_no)}
-                                    className={`${focusedRow === unplannedReport.report_no ? 'bg-muted' : undefined}`}
-                                >
-                                    <TableCell className="w-12.5">{meta.from + index}</TableCell>
+                            {unplannedReports.data.map((unplannedReport: UnplannedReport, index: number) => {
+                                return (
+                                    <TableRow
+                                        key={unplannedReport.id}
+                                        onClick={() => setFocusedRow(unplannedReport.report_no)}
+                                        className={`${focusedRow === unplannedReport.report_no ? 'bg-muted' : undefined}`}
+                                    >
+                                        <TableCell className="w-12.5">{meta.from + index}</TableCell>
 
-                                    <TableCell className="min-w-60">
-                                        <div className="flex flex-col gap-1">
-                                            <span className={cn('font-medium', unplannedReport.deleted_at ? 'bg-red-500' : undefined)}>
-                                                {unplannedReport.can.show ? (
-                                                    <TextLink prefetch href={route('unplanned-reports.show', unplannedReport.id)}>
-                                                        {unplannedReport.report_no}
-                                                    </TextLink>
-                                                ) : (
-                                                    unplannedReport.report_no
-                                                )}
-                                            </span>
+                                        <TableCell className="min-w-60">
+                                            <div className="flex flex-col gap-1">
+                                                <span className={cn('font-medium', unplannedReport.deleted_at ? 'bg-red-500' : undefined)}>
+                                                    {unplannedReport.can.show ? (
+                                                        <TextLink prefetch href={route('unplanned-reports.show', unplannedReport.id)}>
+                                                            {unplannedReport.report_no}
+                                                        </TextLink>
+                                                    ) : (
+                                                        unplannedReport.report_no
+                                                    )}
+                                                </span>
 
-                                            <span className="text-muted-foreground text-sm">{unplannedReport.category?.name}</span>
-                                        </div>
-                                    </TableCell>
+                                                <span className="text-muted-foreground text-sm">{unplannedReport.category?.name}</span>
+                                            </div>
+                                        </TableCell>
 
-                                    <TableCell className="max-w-80 align-top">
-                                        <div className="flex flex-col gap-2 self-start">
-                                            <span className="truncate">{unplannedReport.title}</span>
-                                            <span className="text-muted-foreground line-clamp-1 text-xs text-wrap">
-                                                {unplannedReport.description ?? 'No description provided.'}
-                                            </span>
-                                        </div>
-                                    </TableCell>
+                                        <TableCell className="max-w-80 align-top">
+                                            <div className="flex flex-col gap-2 self-start">
+                                                <span className="truncate">{unplannedReport.title}</span>
+                                                <span className="text-muted-foreground line-clamp-1 text-xs text-wrap">
+                                                    {unplannedReport.description ?? 'No description provided.'}
+                                                </span>
+                                            </div>
+                                        </TableCell>
 
-                                    <TableCell>
-                                        {unplannedReport.priority ? (
-                                            <Badge variant={getPriorityVariant(unplannedReport.priority.code)}>{unplannedReport.priority.name}</Badge>
-                                        ) : (
-                                            <span className="text-muted-foreground">N/A</span>
-                                        )}
-                                    </TableCell>
+                                        <TableCell>
+                                            {unplannedReport.priority ? (
+                                                <Badge variant={getPriorityVariant(unplannedReport.priority.code)}>
+                                                    {unplannedReport.priority.name}
+                                                </Badge>
+                                            ) : (
+                                                <span className="text-muted-foreground">N/A</span>
+                                            )}
+                                        </TableCell>
 
-                                    <TableCell>
-                                        {unplannedReport.status ? (
-                                            <Badge className={`${getStatusClass(unplannedReport.status.code)}`}>{unplannedReport.status.name}</Badge>
-                                        ) : (
-                                            <span className="text-muted-foreground">N/A</span>
-                                        )}
-                                    </TableCell>
+                                        <TableCell>
+                                            {unplannedReport.status ? (
+                                                <Badge className={`${getStatusClass(unplannedReport.status.code)}`}>
+                                                    {unplannedReport.status.name}
+                                                </Badge>
+                                            ) : (
+                                                <span className="text-muted-foreground">N/A</span>
+                                            )}
+                                        </TableCell>
 
-                                    <TableCell>
-                                        <div className="flex flex-col justify-between gap-1">
-                                            <span>{unplannedReport.department?.name ?? 'N/A'}</span>
-                                            <span className="text-muted-foreground">{unplannedReport.workCenter?.name ?? 'N/A'}</span>
-                                        </div>
-                                    </TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-col justify-between gap-1">
+                                                <span>{unplannedReport.department?.name ?? 'N/A'}</span>
+                                                <span className="text-muted-foreground">{unplannedReport.workCenter?.name ?? 'N/A'}</span>
+                                            </div>
+                                        </TableCell>
 
-                                    <TableCell>
-                                        <div className="flex flex-col justify-between gap-1">
-                                            <span>{unplannedReport.reporter?.name ?? 'N/A'}</span>
-                                            <span className="text-muted-foreground">{unplannedReport.reported_at}</span>
-                                        </div>
-                                    </TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-col justify-between gap-1">
+                                                <span>{unplannedReport.reporter?.name ?? 'N/A'}</span>
+                                                <span className="text-muted-foreground">
+                                                    {new Date(unplannedReport.reported_at).toLocaleDateString()}
+                                                </span>
+                                            </div>
+                                        </TableCell>
 
-                                    <TableCell className="text-right">
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="size-8">
-                                                    <MoreHorizontalIcon />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                {!unplannedReport.deleted_at && (
-                                                    <>
-                                                        <DropdownMenuItem
-                                                            onClick={() => {
-                                                                setActivityDialogOpen(true);
-                                                                setSelectedUnplannedReport(unplannedReport);
-                                                            }}
-                                                        >
-                                                            <Wrench />
-                                                            Add Activity
-                                                        </DropdownMenuItem>
-                                                        {unplannedReport.status?.code !== 'COMPLETED' && (
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="size-8">
+                                                        <MoreHorizontalIcon />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    {!unplannedReport.deleted_at && (
+                                                        <>
                                                             <DropdownMenuItem
                                                                 onClick={() => {
-                                                                    setCompleteDialogOpen(true);
+                                                                    setActivityDialogOpen(true);
                                                                     setSelectedUnplannedReport(unplannedReport);
                                                                 }}
                                                             >
-                                                                <Check />
-                                                                Mark as Completed
+                                                                <Wrench />
+                                                                Add Activity
                                                             </DropdownMenuItem>
-                                                        )}
-                                                    </>
-                                                )}
+                                                            {unplannedReport.status?.code !== 'COMPLETED' && (
+                                                                <DropdownMenuItem
+                                                                    onClick={() => {
+                                                                        setCompleteDialogOpen(true);
+                                                                        setSelectedUnplannedReport(unplannedReport);
+                                                                    }}
+                                                                >
+                                                                    <Check />
+                                                                    Mark as Completed
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                        </>
+                                                    )}
 
-                                                {unplannedReport.can.delete && !unplannedReport.deleted_at && (
-                                                    <ActionConfirm
-                                                        action={() => handleDeleteUnplannedReport(unplannedReport.id)}
-                                                        description="This action cannot be undone. This will delete and remove your data from our servers."
-                                                    >
-                                                        <DropdownMenuItem
-                                                            onSelect={(e) => e.preventDefault()}
-                                                            className="text-red-600 focus:bg-red-50 focus:text-red-700"
+                                                    {unplannedReport.can.delete && !unplannedReport.deleted_at && (
+                                                        <ActionConfirm
+                                                            action={() => handleDeleteUnplannedReport(unplannedReport.id)}
+                                                            description="This action cannot be undone. This will delete and remove your data from our servers."
                                                         >
-                                                            <Trash2 className="h-4 w-4 text-red-500 focus:text-red-800" />
-                                                            Delete
-                                                        </DropdownMenuItem>
-                                                    </ActionConfirm>
-                                                )}
+                                                            <DropdownMenuItem
+                                                                onSelect={(e) => e.preventDefault()}
+                                                                className="text-red-600 focus:bg-red-50 focus:text-red-700"
+                                                            >
+                                                                <Trash2 className="h-4 w-4 text-red-500 focus:text-red-800" />
+                                                                Delete
+                                                            </DropdownMenuItem>
+                                                        </ActionConfirm>
+                                                    )}
 
-                                                {unplannedReport.can.delete && unplannedReport.deleted_at && (
-                                                    <ActionConfirm action={() => handleForceDeleteUnplannedReport(unplannedReport.id)}>
-                                                        <DropdownMenuItem
-                                                            onSelect={(e) => e.preventDefault()}
-                                                            className="text-red-600 focus:bg-red-50 focus:text-red-700"
-                                                        >
-                                                            <Trash2 className="h-4 w-4 text-red-500 focus:text-red-800" />
-                                                            Force Delete
-                                                        </DropdownMenuItem>
-                                                    </ActionConfirm>
-                                                )}
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
+                                                    {unplannedReport.can.delete && unplannedReport.deleted_at && (
+                                                        <ActionConfirm action={() => handleForceDeleteUnplannedReport(unplannedReport.id)}>
+                                                            <DropdownMenuItem
+                                                                onSelect={(e) => e.preventDefault()}
+                                                                className="text-red-600 focus:bg-red-50 focus:text-red-700"
+                                                            >
+                                                                <Trash2 className="h-4 w-4 text-red-500 focus:text-red-800" />
+                                                                Force Delete
+                                                            </DropdownMenuItem>
+                                                        </ActionConfirm>
+                                                    )}
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
                         </TableBody>
                     </Table>
                 ) : (

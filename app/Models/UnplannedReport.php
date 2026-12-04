@@ -49,9 +49,9 @@ class UnplannedReport extends Model
         if ($search) {
             $builder->where(function ($query) use ($search) {
                 $query
-                    ->where('report_no', 'LIKE', "%{$search}%")
-                    ->orWhere('title', 'LIKE', "%{$search}%")
-                    ->orWhere('description', 'LIKE', "%{$search}%");
+                    ->where('unplanned_reports.report_no', 'LIKE', "%{$search}%")
+                    ->orWhere('unplanned_reports.title', 'LIKE', "%{$search}%")
+                    ->orWhere('unplanned_reports.description', 'LIKE', "%{$search}%");
             });
         }
 

@@ -757,3 +757,45 @@ export interface AIModel {
     name: string;
     description: string;
 }
+
+export interface DashboardUnplannedReportStats {
+    total_jobs: number;
+    total_completed_jobs: number;
+    total_in_progress_jobs: number;
+    total_active_technicians: number;
+}
+
+export interface ReportingPersonnelRanking {
+    rank: number;
+    id: number;
+    name: string;
+    total_reports: number;
+    percentage: number;
+}
+
+export interface TechnicianPerformanceRanking {
+    rank: number;
+    id: number;
+    name: string;
+    jobs_done: number;
+    completed: number;
+    in_progress: number;
+    performance_score: number;
+}
+
+export interface Leaderboards {
+    reporting_personnel: ReportingPersonnelRanking[];
+    technicians: TechnicianPerformanceRanking[];
+}
+
+export interface DashboardStats {
+    total_jobs: number;
+    total_completed_jobs: number;
+    total_in_progress_jobs: number;
+    total_active_technicians: number;
+}
+
+export interface UnplannedReportDashboard {
+    stats: DashboardStats;
+    leaderboards: Leaderboards;
+}

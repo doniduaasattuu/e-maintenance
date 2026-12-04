@@ -43,7 +43,7 @@ export default function SearchBar({ tabIndex, value }: { tabIndex?: number; valu
     }, []);
 
     return (
-        <div className="relative md:w-64">
+        <div className="relative md:min-w-64">
             <Input
                 tabIndex={tabIndex}
                 className="w-full"

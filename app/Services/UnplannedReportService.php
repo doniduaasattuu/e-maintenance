@@ -8,6 +8,8 @@ use App\Models\UnplannedReportActivity;
 use App\Models\UnplannedReportImage;
 use App\Models\UnplannedReportStatus;
 use App\Models\UnplannedReportStatusHistory;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -763,5 +765,252 @@ class UnplannedReportService
                 'statusHistories.editor',
             ]);
         });
+    }
+
+    public function getDashboardStats(Request $request): array
+    {
+        $query = UnplannedReport::query()
+            ->search($request);
+
+        $stats = (clone $query)
+            ->leftJoin(
+                'unplanned_report_statuses',
+                'unplanned_reports.unplanned_report_status_id',
+                '=',
+                'unplanned_report_statuses.id'
+            )
+            ->selectRaw('COUNT(unplanned_reports.id) as total_jobs')
+            ->selectRaw("
+            SUM(
+                CASE
+                    WHEN unplanned_report_statuses.code = 'COMPLETED'
+                    THEN 1 ELSE 0
+                END
+            ) as total_completed_jobs
+        ")
+            ->selectRaw("
+            SUM(
+                CASE
+                    WHEN unplanned_report_statuses.code = 'IN_PROGRESS'
+                    THEN 1 ELSE 0
+                END
+            ) as total_in_progress_jobs
+        ")
+            ->first();
+
+        $reportIds = (clone $query)
+            ->select('unplanned_reports.id');
+
+        $totalActiveTechnicians = DB::table('unplanned_report_activity_users')
+            ->join(
+                'unplanned_report_activities',
+                'unplanned_report_activities.id',
+                '=',
+                'unplanned_report_activity_users.unplanned_report_activity_id'
+            )
+            ->whereIn(
+                'unplanned_report_activities.unplanned_report_id',
+                $reportIds
+            )
+            ->distinct()
+            ->count('unplanned_report_activity_users.user_id');
+
+        return [
+            'total_jobs' => (int) $stats->total_jobs,
+            'total_completed_jobs' => (int) $stats->total_completed_jobs,
+            'total_in_progress_jobs' => (int) $stats->total_in_progress_jobs,
+            'total_active_technicians' => $totalActiveTechnicians,
+        ];
+    }
+
+    public function getLeaderboards(Request $request): array
+    {
+        $user = $request->user();
+
+        /*
+    |--------------------------------------------------------------------------
+    | Base Query
+    |--------------------------------------------------------------------------
+    | Menggunakan filter yang sama dengan Unplanned Report list.
+    */
+
+        $query = UnplannedReport::query()
+            ->search($request);
+
+        // User dengan department hanya dapat melihat department miliknya.
+        if ($user->department_id !== null) {
+            $query->where(
+                'unplanned_reports.department_id',
+                $user->department_id
+            );
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Filtered Reports
+    |--------------------------------------------------------------------------
+    */
+
+        $filteredReports = (clone $query)
+            ->reorder()
+            ->leftJoin(
+                'unplanned_report_statuses',
+                'unplanned_reports.unplanned_report_status_id',
+                '=',
+                'unplanned_report_statuses.id'
+            )
+            ->select([
+                'unplanned_reports.id',
+                'unplanned_reports.reported_by',
+                'unplanned_report_statuses.code as status_code',
+            ]);
+
+        // Total report setelah seluruh filter diterapkan.
+        $totalReports = (clone $query)->count('unplanned_reports.id');
+
+        /*
+    |--------------------------------------------------------------------------
+    | Reporting Personnel Ranking
+    |--------------------------------------------------------------------------
+    */
+
+        $reportingPersonnel = DB::query()
+            ->fromSub(
+                (clone $filteredReports)
+                    ->select([
+                        'unplanned_reports.id',
+                        'unplanned_reports.reported_by',
+                    ])
+                    ->toBase(),
+                'filtered_reports'
+            )
+            ->join(
+                'users',
+                'users.id',
+                '=',
+                'filtered_reports.reported_by'
+            )
+            ->select([
+                'users.id',
+                'users.name',
+            ])
+            ->selectRaw(
+                'COUNT(DISTINCT filtered_reports.id) as total_reports'
+            )
+            ->groupBy('users.id', 'users.name')
+            ->orderByDesc('total_reports')
+            ->orderBy('users.name')
+            ->limit(20)
+            ->get()
+            ->map(function ($reporter) use ($totalReports) {
+                $reporter->total_reports = (int) $reporter->total_reports;
+
+                $reporter->percentage = $totalReports > 0
+                    ? round(
+                        ($reporter->total_reports / $totalReports) * 100,
+                        1
+                    )
+                    : 0;
+
+                return $reporter;
+            })
+            ->values()
+            ->map(function ($reporter, $index) {
+                return [
+                    'rank' => $index + 1,
+                    'id' => $reporter->id,
+                    'name' => $reporter->name,
+                    'total_reports' => $reporter->total_reports,
+                    'percentage' => $reporter->percentage,
+                ];
+            });
+
+        /*
+    |--------------------------------------------------------------------------
+    | Technician Performance Ranking
+    |--------------------------------------------------------------------------
+    */
+
+        $technicians = DB::table(
+            'unplanned_report_activity_users as activity_users'
+        )
+            ->join(
+                'unplanned_report_activities as activities',
+                'activities.id',
+                '=',
+                'activity_users.unplanned_report_activity_id'
+            )
+            ->joinSub(
+                (clone $filteredReports)->toBase(),
+                'filtered_reports',
+                function ($join) {
+                    $join->on(
+                        'filtered_reports.id',
+                        '=',
+                        'activities.unplanned_report_id'
+                    );
+                }
+            )
+            ->join(
+                'users',
+                'users.id',
+                '=',
+                'activity_users.user_id'
+            )
+            ->select([
+                'users.id',
+                'users.name',
+            ])
+            ->selectRaw(
+                'COUNT(DISTINCT filtered_reports.id) as jobs_done'
+            )
+            ->selectRaw("
+            COUNT(DISTINCT CASE
+                WHEN filtered_reports.status_code = 'COMPLETED'
+                THEN filtered_reports.id
+            END) as completed
+        ")
+            ->selectRaw("
+            COUNT(DISTINCT CASE
+                WHEN filtered_reports.status_code = 'IN_PROGRESS'
+                THEN filtered_reports.id
+            END) as in_progress
+        ")
+            ->selectRaw("
+            (
+                COUNT(DISTINCT CASE
+                    WHEN filtered_reports.status_code = 'COMPLETED'
+                    THEN filtered_reports.id
+                END) * 10
+                +
+                COUNT(DISTINCT CASE
+                    WHEN filtered_reports.status_code = 'IN_PROGRESS'
+                    THEN filtered_reports.id
+                END) * 3
+            ) as performance_score
+        ")
+            ->groupBy('users.id', 'users.name')
+            ->orderByDesc('performance_score')
+            ->orderByDesc('jobs_done')
+            ->orderBy('users.name')
+            ->limit(20)
+            ->get()
+            ->values()
+            ->map(function ($technician, $index) {
+                return [
+                    'rank' => $index + 1,
+                    'id' => $technician->id,
+                    'name' => $technician->name,
+                    'jobs_done' => (int) $technician->jobs_done,
+                    'completed' => (int) $technician->completed,
+                    'in_progress' => (int) $technician->in_progress,
+                    'performance_score' => (int) $technician->performance_score,
+                ];
+            });
+
+        return [
+            'reporting_personnel' => $reportingPersonnel,
+            'technicians' => $technicians,
+        ];
     }
 }
