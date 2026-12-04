@@ -242,9 +242,7 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                                         <TableCell>
                                             <div className="flex flex-col justify-between gap-1">
                                                 <span>{unplannedReport.reporter?.name ?? 'N/A'}</span>
-                                                <span className="text-muted-foreground">
-                                                    {new Date(unplannedReport.reported_at).toLocaleDateString()}
-                                                </span>
+                                                <span className="text-muted-foreground">{unplannedReport.reported_at}</span>
                                             </div>
                                         </TableCell>
 

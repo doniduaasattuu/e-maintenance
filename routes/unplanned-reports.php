@@ -12,7 +12,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     )->name('unplanned-reports.activities.store');
 
     // UPDATE ACTIVITY
-    Route::patch(
+    Route::post(
         'unplanned-reports/{unplannedReport}/activities/{unplannedReportActivity}',
         [UnplannedReportController::class, 'updateActivity'],
     )->name('unplanned-reports.activities.update');

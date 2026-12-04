@@ -280,7 +280,7 @@ export default function Chat({ models }: ChatProps) {
                 </div>
 
                 {/* Input */}
-                <div className="bg-background border-t px-4 py-4">
+                <div className="bg-background border-t px-4 pt-4">
                     <form onSubmit={handleSubmit} className="mx-auto max-w-4xl">
                         <div className="mb-2 flex items-center justify-between">
                             <label htmlFor="model" className="text-muted-foreground text-xs font-medium">

@@ -825,7 +825,7 @@ class UnplannedReportService
 
     public function getLeaderboards(Request $request): array
     {
-        $user = $request->user();
+        // $user = $request->user();
 
         /*
     |--------------------------------------------------------------------------
@@ -838,12 +838,12 @@ class UnplannedReportService
             ->search($request);
 
         // User dengan department hanya dapat melihat department miliknya.
-        if ($user->department_id !== null) {
-            $query->where(
-                'unplanned_reports.department_id',
-                $user->department_id
-            );
-        }
+        // if ($user->department_id !== null) {
+        //     $query->where(
+        //         'unplanned_reports.department_id',
+        //         $user->department_id
+        //     );
+        // }
 
         /*
     |--------------------------------------------------------------------------

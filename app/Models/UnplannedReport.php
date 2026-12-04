@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Request;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
 class UnplannedReport extends Model
 {
@@ -107,6 +108,41 @@ class UnplannedReport extends Model
         if ($withTrashed) {
             $builder->withTrashed();
         }
+    }
+    #[Scope]
+    protected function scopeForUserDepartment(Builder $query): void
+    {
+        $user = auth()->user();
+
+        if (!$user) {
+            return;
+        }
+
+        $hasViewAllPermission = false;
+
+        try {
+            $hasViewAllPermission = $user->hasPermissionTo(
+                'view_all_unplannedreport'
+            );
+        } catch (PermissionDoesNotExist $e) {
+            $hasViewAllPermission = false;
+        }
+
+        if ($user->hasRole('Admin') || $hasViewAllPermission) {
+            return;
+        }
+
+        $userDeptId = $user->department_id;
+        $userId = $user->id;
+
+        $query->where(function (Builder $q) use ($userDeptId, $userId) {
+            $q->where(function (Builder $subQuery) use ($userDeptId) {
+                $subQuery
+                    ->where('unplanned_reports.department_id', $userDeptId)
+                    ->orWhereNull('unplanned_reports.department_id');
+            })
+                ->orWhere('unplanned_reports.reported_by', $userId);
+        });
     }
 
     public function category(): BelongsTo

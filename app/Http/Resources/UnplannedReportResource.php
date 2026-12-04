@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -40,8 +41,9 @@ class UnplannedReportResource extends JsonResource
             'reporter' => new UserResource($this->whenLoaded('reporter')),
             'images' => UnplannedReportImageResource::collection($this->whenLoaded('images')),
 
-            'reported_at' => $this->reported_at,
-            'completed_at' =>  $this->completed_at,
+            'reported_at' => $this->reported_at ? Carbon::parse($this->reported_at, 'Asia/Jakarta')->format('Y-m-d h:i:s') : '',
+            'completed_at' => $this->completed_at ? Carbon::parse($this->completed_at, 'Asia/Jakarta')->format('Y-m-d h:i:s') : '',
+
             'deleted_at' => $this->deleted_at?->toFormattedDateString(),
             'created_at' => $this->created_at?->toFormattedDateString(),
             'updated_at' => $this->updated_at?->toFormattedDateString(),

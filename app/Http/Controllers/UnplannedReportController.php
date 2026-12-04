@@ -71,6 +71,7 @@ class UnplannedReportController extends Controller
                     $request->end_date . ' 23:59:59'
                 ]);
             })
+            ->forUserDepartment()
             ->search($request)
             ->latest('reported_at')
             ->paginate($perPage)

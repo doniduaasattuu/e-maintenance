@@ -62,7 +62,7 @@ export default function DialogUnplannedReportActivity({
     const [isCompressing, setIsCompressing] = useState(false);
     const [technicianPopoverOpen, setTechnicianPopoverOpen] = useState(false);
 
-    const { data, setData, post, patch, errors, processing, reset } = useForm<AddUnplannedReportActivityFormData>({
+    const { data, setData, post, errors, processing, reset } = useForm<AddUnplannedReportActivityFormData>({
         activity_date: activity?.activity_date
             ? new Date(activity?.activity_date).toISOString().split('T')[0]
             : new Date().toISOString().split('T')[0],
@@ -132,7 +132,7 @@ export default function DialogUnplannedReportActivity({
         if (mode === 'create') {
             post(route('unplanned-reports.activities.store', unplannedReport.id), options);
         } else {
-            patch(
+            post(
                 route('unplanned-reports.activities.update', {
                     unplannedReport: unplannedReport.id,
                     unplannedReportActivity: activity!.id,
