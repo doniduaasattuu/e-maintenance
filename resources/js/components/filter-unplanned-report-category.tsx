@@ -4,14 +4,34 @@ import { cn } from '@/lib/utils';
 import { UnplannedReportCategory } from '@/types';
 import { Check } from 'lucide-react';
 
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 interface FilterUnplannedReportCategoryProps {
     categories: UnplannedReportCategory[];
+    standalone?: boolean;
 }
 
-export default function FilterUnplannedReportCategory({ categories }: FilterUnplannedReportCategoryProps) {
+export default function FilterUnplannedReportCategory({ categories, standalone = false }: FilterUnplannedReportCategoryProps) {
     const { selectedValues, toggleValue, handleClearAll } = useFilterParam('unplanned-report-category');
 
-    return (
+    return standalone ? (
+        <Select>
+            <SelectTrigger className="min-w-55">
+                <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectGroup>
+                    <SelectLabel>Category</SelectLabel>
+                    <SelectItem value="null">-- All --</SelectItem>
+                    {categories.map((item: UnplannedReportCategory) => (
+                        <SelectItem key={item.code} value={item.name}>
+                            {item.name}
+                        </SelectItem>
+                    ))}
+                </SelectGroup>
+            </SelectContent>
+        </Select>
+    ) : (
         <CommandGroup heading="Category">
             {categories?.map((category: UnplannedReportCategory) => (
                 <CommandItem key={category.name} value={category.code} onSelect={toggleValue}>

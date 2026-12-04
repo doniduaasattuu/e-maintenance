@@ -71,6 +71,7 @@ class UnplannedReportController extends Controller
                     $request->end_date . ' 23:59:59'
                 ]);
             })
+            ->forUserDepartment()
             ->search($request)
             ->latest('reported_at')
             ->paginate($perPage)
@@ -89,6 +90,12 @@ class UnplannedReportController extends Controller
                 'technicians' => UserResource::collection($actor->department_id ? User::where('department_id', $actor->department_id)->get() : User::all()),
                 'defaultShift' => $this->unplannedReportService->defaultShift(),
             ],
+
+            'dashboard' => [
+                'stats' => $this->unplannedReportService->getDashboardStats($request),
+                'leaderboards' => $this->unplannedReportService->getLeaderboards($request),
+            ],
+
             'filters' => [
                 'query' => $request->query('query'),
                 'per_page' => (string) $perPage,

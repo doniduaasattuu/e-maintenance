@@ -10,7 +10,7 @@ interface TableLayoutProps {
     className?: string;
     action?: React.ReactNode | undefined;
     children: React.ReactNode | undefined;
-    moduleKey: keyof typeof UI_STRINGS;
+    moduleKey?: keyof typeof UI_STRINGS;
     isolated?: boolean;
 }
 
@@ -21,25 +21,29 @@ export default function TableLayout({ title, className, action, children, module
         return null;
     }
 
-    const module = UI_STRINGS[moduleKey] as any;
+    const module = UI_STRINGS[moduleKey ?? ''] as any;
 
     return (
         <div className="flex h-full flex-1 flex-col rounded-xl p-4">
             <div className="mb-8 flex items-center justify-between gap-2 align-top">
-                <div>
-                    <Head title={title ? title : module.label} />
-                    <HeadingSmall
-                        title={
-                            title
-                                ? title
-                                : !hasRole('Admin') && user?.department?.code != null && isolated
-                                  ? `${module.label} (${user?.department?.code})`
-                                  : module.label
-                        }
-                        description={module.description}
-                    />
-                </div>
-                {action}
+                {moduleKey && (
+                    <div className="flex w-full flex-col justify-between gap-3 sm:flex-row sm:items-center sm:gap-2">
+                        <div>
+                            <Head title={title ? title : module.label} />
+                            <HeadingSmall
+                                title={
+                                    title
+                                        ? title
+                                        : !hasRole('Admin') && user?.department?.code != null && isolated
+                                          ? `${module.label} (${user?.department?.code})`
+                                          : module.label
+                                }
+                                description={module.description}
+                            />
+                        </div>
+                        {action}
+                    </div>
+                )}
             </div>
 
             <div className={cn('space-y-4', className)}>{children}</div>
