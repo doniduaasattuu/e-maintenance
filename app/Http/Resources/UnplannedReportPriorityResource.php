@@ -19,6 +19,7 @@ class UnplannedReportPriorityResource extends JsonResource
             'code' => $this->code,
             'name' => $this->name,
             'sla_resolution_hours' => $this->sla_resolution_hours,
+            'weight' => $this->weight,
             'description' => $this->description,
             'created_at' => $this->created_at ? $this->created_at->toFormattedDateString() : $this->created_at,
             'updated_at' => $this->created_at ? $this->updated_at->toFormattedDateString() : $this->created_at,

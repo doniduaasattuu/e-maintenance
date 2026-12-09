@@ -22,7 +22,7 @@ test('improvement status index page accessible', function () {
         ->assertInertia(
             fn($page) => $page
                 ->component('improvement-status/index')
-                ->has('improvementStatuses.data', 5)
+                ->has('improvementStatuses.data', 6)
         );
 });
 

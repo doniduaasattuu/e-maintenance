@@ -16,6 +16,7 @@ import FilterImprovementCategory from '../filter-improvement-category';
 import FilterImprovementStatus from '../filter-improvement-status';
 import Lightbox from '../light-box';
 import { PerPageSelector } from '../per-page-selector';
+import TextLink from '../text-link';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { ButtonGroup } from '../ui/button-group';
@@ -59,12 +60,12 @@ export default function Tableimprovement({
 
     const [selectedImage, setSelectedImage] = useState<ImprovementImage | null>(null);
 
-    function TableText({ str, truncateLength = 80 }: { str: string | null; truncateLength?: number }) {
+    function TableText({ str }: { str: string | null; truncateLength?: number }) {
         return (
             <TableCell className="align-center min-w-50">
                 <Tooltip>
                     <TooltipTrigger className="truncate text-left">
-                        <p className="text-xs text-wrap">{truncateText(str ?? '', truncateLength)}</p>
+                        <p className="text-muted-foreground line-clamp-3 text-wrap">{str}</p>
                     </TooltipTrigger>
                     <TooltipContent> {str}</TooltipContent>
                 </Tooltip>
@@ -137,9 +138,9 @@ export default function Tableimprovement({
                                 <TableHead className="text-muted-foreground">Before</TableHead>
                                 <TableHead className="text-muted-foreground">After</TableHead>
                                 <TableHead className="text-muted-foreground">Root Cause</TableHead>
-                                <TableHead className="text-muted-foreground">Expected Benefit</TableHead>
+                                {/* <TableHead className="text-muted-foreground">Expected Benefit</TableHead> */}
                                 <TableHead className="text-muted-foreground">Area</TableHead>
-                                <TableHead className="text-muted-foreground">Creator</TableHead>
+                                <TableHead className="text-muted-foreground">Ideator</TableHead>
                                 {/* <TableHead className={`table-timestamp text-muted-foreground ${can.delete_improvement ?? 'text-right'}`}>
                                     Date
                                 </TableHead> */}
@@ -149,16 +150,18 @@ export default function Tableimprovement({
                         <TableBody>
                             {improvements.data.map((improvement: Improvement) => {
                                 return (
-                                    <TableRow key={improvement.id} className="text-xs">
+                                    <TableRow key={improvement.id}>
                                         <TableCell>
-                                            <div className="flex flex-col gap-1">
-                                                <Tooltip>
+                                            <div className="flex w-30 flex-col gap-1">
+                                                <TextLink href={route('improvements.show', improvement.id)}>{improvement.code}</TextLink>
+                                                {/* <Tooltip>
                                                     <TooltipTrigger className="truncate text-left">
                                                         {truncateText(improvement.title, 25)}
                                                     </TooltipTrigger>
                                                     <TooltipContent> {improvement.title}</TooltipContent>
-                                                </Tooltip>
+                                                </Tooltip> */}
                                                 <span className="text-muted-foreground">
+                                                    {/* {improvement.status?.name} */}
                                                     <Badge
                                                         variant={improvement?.status?.name.toLowerCase() === 'rejected' ? 'destructive' : 'outline'}
                                                         className="text-[10px] tracking-wider uppercase"
@@ -180,14 +183,24 @@ export default function Tableimprovement({
                                             </div>
                                         </TableCell>
 
-                                        <TableText str={improvement.problem} />
+                                        {/* <TableText str={improvement.problem} /> */}
+                                        <TableCell>
+                                            <div className="flex max-w-80 flex-col gap-1">
+                                                <span className="truncate">{improvement.title}</span>
+                                                <span className="text-muted-foreground line-clamp-2 truncate text-wrap">
+                                                    {improvement.description}
+                                                </span>
+                                            </div>
+                                        </TableCell>
+
                                         <TableText str={improvement.description} />
 
                                         <ImageCell category="before" improvement={improvement} setSelectedImage={setSelectedImage} />
                                         <ImageCell category="after" improvement={improvement} setSelectedImage={setSelectedImage} />
 
                                         <TableText str={improvement.root_cause} />
-                                        <TableText str={improvement.expected_benefit} />
+
+                                        {/* <TableText str={improvement.expected_benefit} /> */}
 
                                         <TableCell>
                                             <div className="flex flex-col gap-1">
@@ -196,9 +209,9 @@ export default function Tableimprovement({
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <div className="text-muted-foreground flex flex-col gap-1">
+                                            <div className="flex flex-col gap-1">
                                                 <span>{formatName(improvement.creator?.name ?? '')}</span>
-                                                <span>{improvement.created_at}</span>
+                                                <span className="text-muted-foreground">{improvement.created_at}</span>
                                             </div>
                                         </TableCell>
 

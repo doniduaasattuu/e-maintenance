@@ -23,7 +23,7 @@ test('improvement status index should be rendered', function () {
         ->assertInertia(
             fn(Assert $page) => $page
                 ->component('improvement-status/index')
-                ->has('improvementStatuses.data', 5)
+                ->has('improvementStatuses.data', 6)
         );
 
     $this->actingAs($admin)

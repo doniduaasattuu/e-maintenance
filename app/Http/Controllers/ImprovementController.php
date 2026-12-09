@@ -16,6 +16,7 @@ use App\Models\FunctionalLocation;
 use App\Models\Improvement;
 use App\Models\ImprovementCategory;
 use App\Models\ImprovementStatus;
+use App\Services\ImprovementService;
 use App\Traits\HasPerPagePreference;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,10 @@ use Throwable;
 class ImprovementController extends Controller
 {
     use HasPerPagePreference;
+
+    public function __construct(
+        protected ImprovementService $improvementService,
+    ) {}
     /**
      * Display a listing of the resource.
      */

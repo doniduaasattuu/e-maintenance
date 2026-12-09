@@ -379,6 +379,7 @@ export default function ImprovementForm({
                     <Header str="Improvement Evidence" />
                     {/* Photos Before */}
                     <PhotoInput
+                        required={false}
                         fieldId="images_before"
                         label="Photos Before"
                         variant={isMobile ? 'standard' : 'dropzone'}
@@ -396,6 +397,7 @@ export default function ImprovementForm({
 
                     {/* Photos After */}
                     <PhotoInput
+                        required={false}
                         fieldId="images_after"
                         label="Photos After"
                         variant={isMobile ? 'standard' : 'dropzone'}
@@ -421,9 +423,7 @@ export default function ImprovementForm({
                                 data.title === '' ||
                                 data.problem === '' ||
                                 data.description === '' ||
-                                data.root_cause === '' ||
-                                (!isEditing && data.images_before == null) ||
-                                (!isEditing && data.images_after == null)
+                                data.root_cause === ''
                             }
                             tabIndex={15}
                             recentlySuccessful={recentlySuccessful}
@@ -436,3 +436,6 @@ export default function ImprovementForm({
         </form>
     );
 }
+
+//                                 (!isEditing && data.images_before == null) ||
+//                                 (!isEditing && data.images_after == null)

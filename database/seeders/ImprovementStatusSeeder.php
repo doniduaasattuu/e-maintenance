@@ -15,25 +15,31 @@ class ImprovementStatusSeeder extends Seeder
     {
         $statuses = [
             [
+                'name' => 'Draft',
+                'color' => '#dec34F',
+                'sequence' => 1,
+
+            ],
+            [
                 'name' => 'Submitted',
                 'color' => '#fe5f55',
-                'sequence' => 1,
+                'sequence' => 2,
 
             ],
             [
                 'name' => 'Implemented',
                 'color' => '#8B5CF6',
-                'sequence' => 2,
+                'sequence' => 3,
             ],
             [
                 'name' => 'Approved',
                 'color' => '#3B82F6',
-                'sequence' => 3,
+                'sequence' => 4,
             ],
             [
                 'name' => 'Verified',
                 'color' => '#22C55E',
-                'sequence' => 4,
+                'sequence' => 5,
             ],
             [
                 'name' => 'Rejected',

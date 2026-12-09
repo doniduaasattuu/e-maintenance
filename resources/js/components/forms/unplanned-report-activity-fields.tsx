@@ -27,6 +27,7 @@ interface UnplannedReportActivityFieldsProps extends UnplannedReportCreateProps 
     availableTechnicians: User[];
     selectedTechnicians: string[];
     setSelectedTechnicians: React.Dispatch<React.SetStateAction<string[]>>;
+    firstIndex?: number;
 }
 
 export default function UnplannedReportActivityFields({
@@ -36,6 +37,7 @@ export default function UnplannedReportActivityFields({
     processing,
     referenceData,
     availableTechnicians,
+    firstIndex = 1,
 }: UnplannedReportActivityFieldsProps) {
     const shifts = referenceData.shifts.data ?? [];
     const compressImage = useImageCompressor();
@@ -71,7 +73,7 @@ export default function UnplannedReportActivityFields({
                     </FieldLabel>
 
                     <Input
-                        tabIndex={9}
+                        tabIndex={firstIndex}
                         id="activity_date"
                         type="date"
                         defaultValue={data.activity_date}
@@ -90,7 +92,7 @@ export default function UnplannedReportActivityFields({
                     </FieldLabel>
 
                     <Select disabled={processing} onValueChange={(value) => setData('shift_id', value)} value={data.shift_id} required>
-                        <SelectTrigger tabIndex={10} id="shift_id">
+                        <SelectTrigger tabIndex={firstIndex + 1} id="shift_id">
                             <SelectValue placeholder="Select shift" />
                         </SelectTrigger>
 
@@ -115,7 +117,7 @@ export default function UnplannedReportActivityFields({
                 <FieldLabel htmlFor="cause">Cause</FieldLabel>
 
                 <Textarea
-                    tabIndex={11}
+                    tabIndex={firstIndex + 2}
                     id="cause"
                     value={data.cause}
                     onChange={(e) => setData('cause', e.target.value)}
@@ -134,7 +136,7 @@ export default function UnplannedReportActivityFields({
                 </FieldLabel>
 
                 <Textarea
-                    tabIndex={12}
+                    tabIndex={firstIndex + 3}
                     id="action_taken"
                     value={data.action_taken}
                     onChange={(e) => setData('action_taken', e.target.value)}
@@ -151,7 +153,7 @@ export default function UnplannedReportActivityFields({
                 <FieldLabel htmlFor="notes">Notes</FieldLabel>
 
                 <Textarea
-                    tabIndex={13}
+                    tabIndex={firstIndex + 4}
                     id="notes"
                     value={data.notes}
                     onChange={(e) => setData('notes', e.target.value)}
@@ -179,7 +181,7 @@ export default function UnplannedReportActivityFields({
                                 e.preventDefault();
                                 setOpen(true);
                             }}
-                            tabIndex={14}
+                            tabIndex={firstIndex + 5}
                         >
                             <ListChecks />
                             Technicians
@@ -225,7 +227,7 @@ export default function UnplannedReportActivityFields({
                 error={errors.images}
                 isCompressing={isCompressing}
                 disabled={processing}
-                tabIndex={15}
+                tabIndex={firstIndex + 6}
                 onRemoveImage={(index: number) => {
                     const newImages = data.images?.filter((_, idx) => idx !== index) || null;
                     setData('images', newImages && newImages.length > 0 ? newImages : null);

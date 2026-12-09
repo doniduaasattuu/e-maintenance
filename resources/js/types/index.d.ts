@@ -642,6 +642,7 @@ export interface UnplannedReportPriority {
     code: string;
     name: string;
     sla_resolution_hours: number | null;
+    weight: number;
     description: string | null;
     created_at: string;
     updated_at: string;

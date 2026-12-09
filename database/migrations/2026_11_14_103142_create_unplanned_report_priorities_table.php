@@ -15,8 +15,9 @@ return new class extends Migration
             $table->id();
             $table->string('code', 25)->unique();
             $table->string('name', 50);
-            $table->unsignedInteger('sla_resolution_hours')->nullable();
             $table->string('description')->nullable();
+            $table->unsignedInteger('sla_resolution_hours')->nullable();
+            $table->unsignedTinyInteger('weight')->default(1);
             $table->timestamps();
 
             $table->index('name');

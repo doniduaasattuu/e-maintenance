@@ -6,10 +6,11 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
-import { Equipment, FunctionalLocation } from '@/types';
+import { Equipment, FunctionalLocation, UnplannedReportPriority } from '@/types';
 import React, { FormEventHandler } from 'react';
 import EquipmentSelect from '../equipment-select';
 import FunctionalLocationSelect from '../functional-location-select';
+import { Badge } from '../ui/badge';
 import { Checkbox } from '../ui/checkbox';
 import UnplannedReportActivityFields from './unplanned-report-activity-fields';
 
@@ -69,6 +70,15 @@ export default function UnplannedReportForm({
 
     const [selectedTechnicians, setSelectedTechnicians] = React.useState<string[]>([]);
 
+    const selectedPriority = priorities.find((priority) => priority.id.toString() === data.unplanned_report_priority_id);
+
+    const priorityBadgeStyles: Record<string, string> = {
+        LOW: 'bg-muted text-muted-foreground',
+        MEDIUM: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+        HIGH: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
+        CRITICAL: 'bg-red-500/10 text-red-600 dark:text-red-400',
+    };
+
     return (
         <form onSubmit={submit} className={cn('space-y-4', className)}>
             {/* Report Information */}
@@ -117,69 +127,84 @@ export default function UnplannedReportForm({
                         <FieldError>{errors.description}</FieldError>
                     </Field>
 
-                    <div className="grid grid-cols-1 space-y-4 sm:grid-cols-2 sm:gap-2 sm:space-y-0">
-                        <Field>
-                            <FieldLabel htmlFor="unplanned_report_category_id">
-                                Category
-                                <RequiredLabel />
-                            </FieldLabel>
+                    <Field>
+                        <FieldLabel htmlFor="unplanned_report_category_id">
+                            Category
+                            <RequiredLabel />
+                        </FieldLabel>
 
-                            <Select
-                                disabled={processing}
-                                onValueChange={(value) => setData('unplanned_report_category_id', value)}
-                                value={data.unplanned_report_category_id}
-                            >
-                                <SelectTrigger tabIndex={3} id="unplanned_report_category_id" className="truncate">
-                                    <SelectValue placeholder="Select a category" />
-                                </SelectTrigger>
+                        <Select
+                            disabled={processing}
+                            onValueChange={(value) => setData('unplanned_report_category_id', value)}
+                            value={data.unplanned_report_category_id}
+                        >
+                            <SelectTrigger tabIndex={3} id="unplanned_report_category_id" className="truncate">
+                                <SelectValue placeholder="Select a category" />
+                            </SelectTrigger>
 
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectLabel className="text-muted-foreground">Category</SelectLabel>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel className="text-muted-foreground">Category</SelectLabel>
 
-                                        {categories.map((category) => (
-                                            <SelectItem key={category.id} value={category.id.toString()}>
-                                                {category.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
+                                    {categories.map((category) => (
+                                        <SelectItem key={category.id} value={category.id.toString()}>
+                                            {category.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
 
-                            <FieldError>{errors.unplanned_report_category_id}</FieldError>
-                        </Field>
+                        <FieldError>{errors.unplanned_report_category_id}</FieldError>
+                    </Field>
 
-                        <Field>
-                            <FieldLabel htmlFor="unplanned_report_priority_id">
-                                Priority
-                                <RequiredLabel />
-                            </FieldLabel>
+                    <Field>
+                        <FieldLabel htmlFor="unplanned_report_priority_id">
+                            Priority
+                            <RequiredLabel />
+                        </FieldLabel>
 
-                            <Select
-                                disabled={processing}
-                                onValueChange={(value) => setData('unplanned_report_priority_id', value)}
-                                value={data.unplanned_report_priority_id}
-                            >
-                                <SelectTrigger tabIndex={4} id="unplanned_report_priority_id" className="truncate">
-                                    <SelectValue placeholder="Select a priority" />
-                                </SelectTrigger>
+                        <Select
+                            disabled={processing}
+                            onValueChange={(value) => setData('unplanned_report_priority_id', value)}
+                            value={data.unplanned_report_priority_id}
+                        >
+                            <SelectTrigger tabIndex={4} id="unplanned_report_priority_id" className="w-full">
+                                <SelectValue placeholder="Select a priority" />
+                            </SelectTrigger>
 
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectLabel className="text-muted-foreground">Priority</SelectLabel>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel className="text-muted-foreground">Priority</SelectLabel>
 
-                                        {priorities.map((priority) => (
-                                            <SelectItem key={priority.id} value={priority.id.toString()}>
-                                                {priority.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
+                                    {priorities.map((priority: UnplannedReportPriority) => (
+                                        <SelectItem key={priority.id} value={priority.id.toString()}>
+                                            <div className="flex w-full items-center justify-between gap-3">
+                                                <span>{priority.name}</span>
 
+                                                <Badge
+                                                    variant="secondary"
+                                                    className={cn('ml-auto text-xs font-semibold', priorityBadgeStyles[priority.code])}
+                                                >
+                                                    {priority.weight} Points
+                                                </Badge>
+                                            </div>
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        {errors.unplanned_report_priority_id ? (
                             <FieldError>{errors.unplanned_report_priority_id}</FieldError>
-                        </Field>
-                    </div>
+                        ) : selectedPriority ? (
+                            <FieldDescription className="text-xs leading-relaxed">{selectedPriority.description}</FieldDescription>
+                        ) : (
+                            <FieldDescription className="text-xs">
+                                Select a priority based on the urgency and operational impact of the reported issue.
+                            </FieldDescription>
+                        )}
+                    </Field>
 
                     <div className="grid grid-cols-1 space-y-4 sm:grid-cols-2 sm:gap-2 sm:space-y-0">
                         <Field>
@@ -266,6 +291,7 @@ export default function UnplannedReportForm({
                     <FieldLabel>
                         <Field orientation="horizontal">
                             <Checkbox
+                                tabIndex={9}
                                 id="mark_as_completed"
                                 checked={data.mark_as_completed}
                                 onCheckedChange={(checked) => setData('mark_as_completed', checked === true)}
@@ -300,6 +326,7 @@ export default function UnplannedReportForm({
                         referenceData={referenceData}
                         setData={setData}
                         submit={submit}
+                        firstIndex={10}
                     />
 
                     {/* Submit */}

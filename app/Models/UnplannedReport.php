@@ -52,7 +52,12 @@ class UnplannedReport extends Model
                 $query
                     ->where('unplanned_reports.report_no', 'LIKE', "%{$search}%")
                     ->orWhere('unplanned_reports.title', 'LIKE', "%{$search}%")
-                    ->orWhere('unplanned_reports.description', 'LIKE', "%{$search}%");
+                    ->orWhere('unplanned_reports.description', 'LIKE', "%{$search}%")
+                    ->orWhereRelation('reporter', function (Builder $q) use ($search) {
+                        $q
+                            ->where('name', 'LIKE', "%{$search}%")
+                            ->orWhere('employee_id', 'LIKE', "%{$search}%");
+                    });
             });
         }
 

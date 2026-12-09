@@ -11,6 +11,7 @@ class UnplannedReportPriority extends Model
         'code',
         'name',
         'sla_resolution_hours',
+        'weight',
         'description',
     ];
 

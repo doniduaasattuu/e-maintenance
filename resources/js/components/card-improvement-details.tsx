@@ -36,8 +36,7 @@ export default function CardImprovementDetail({ improvement }: CardImprovementDe
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                         <div className="text-muted-foreground mb-1 text-sm">{data.code}</div>
-
-                        <h2 className="text-md font-semibold tracking-tight sm:text-lg">{data.title}</h2>
+                        <h2 className="text-md font-semibold tracking-tight">{data.title}</h2>
                     </div>
 
                     {data.status && (

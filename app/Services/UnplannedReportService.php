@@ -772,12 +772,25 @@ class UnplannedReportService
         $query = UnplannedReport::query()
             ->search($request);
 
+        if ($request->start_date && $request->end_date) {
+            $query->whereBetween('unplanned_reports.reported_at', [
+                $request->start_date . ' 00:00:00',
+                $request->end_date . ' 23:59:59',
+            ]);
+        }
+
         $stats = (clone $query)
             ->leftJoin(
                 'unplanned_report_statuses',
                 'unplanned_reports.unplanned_report_status_id',
                 '=',
                 'unplanned_report_statuses.id'
+            )
+            ->leftJoin(
+                'unplanned_report_priorities',
+                'unplanned_reports.unplanned_report_priority_id',
+                '=',
+                'unplanned_report_priorities.id'
             )
             ->selectRaw('COUNT(unplanned_reports.id) as total_jobs')
             ->selectRaw("
@@ -796,12 +809,15 @@ class UnplannedReportService
                 END
             ) as total_in_progress_jobs
         ")
+            ->selectRaw('COALESCE(SUM(unplanned_report_priorities.weight), 0) as total_priority_points')
             ->first();
 
         $reportIds = (clone $query)
             ->select('unplanned_reports.id');
 
-        $totalActiveTechnicians = DB::table('unplanned_report_activity_users')
+        $totalActiveTechnicians = DB::table(
+            'unplanned_report_activity_users'
+        )
             ->join(
                 'unplanned_report_activities',
                 'unplanned_report_activities.id',
@@ -819,14 +835,13 @@ class UnplannedReportService
             'total_jobs' => (int) $stats->total_jobs,
             'total_completed_jobs' => (int) $stats->total_completed_jobs,
             'total_in_progress_jobs' => (int) $stats->total_in_progress_jobs,
+            'total_priority_points' => (int) $stats->total_priority_points,
             'total_active_technicians' => $totalActiveTechnicians,
         ];
     }
 
     public function getLeaderboards(Request $request): array
     {
-        // $user = $request->user();
-
         /*
     |--------------------------------------------------------------------------
     | Base Query
@@ -837,13 +852,12 @@ class UnplannedReportService
         $query = UnplannedReport::query()
             ->search($request);
 
-        // User dengan department hanya dapat melihat department miliknya.
-        // if ($user->department_id !== null) {
-        //     $query->where(
-        //         'unplanned_reports.department_id',
-        //         $user->department_id
-        //     );
-        // }
+        if ($request->start_date && $request->end_date) {
+            $query->whereBetween('unplanned_reports.reported_at', [
+                $request->start_date . ' 00:00:00',
+                $request->end_date . ' 23:59:59',
+            ]);
+        }
 
         /*
     |--------------------------------------------------------------------------
@@ -859,14 +873,23 @@ class UnplannedReportService
                 '=',
                 'unplanned_report_statuses.id'
             )
+            ->leftJoin(
+                'unplanned_report_priorities',
+                'unplanned_reports.unplanned_report_priority_id',
+                '=',
+                'unplanned_report_priorities.id'
+            )
             ->select([
                 'unplanned_reports.id',
                 'unplanned_reports.reported_by',
                 'unplanned_report_statuses.code as status_code',
-            ]);
+            ])
+            ->selectRaw(
+                'COALESCE(unplanned_report_priorities.weight, 0) as priority_weight'
+            );
 
-        // Total report setelah seluruh filter diterapkan.
-        $totalReports = (clone $query)->count('unplanned_reports.id');
+        $totalReports = (clone $query)
+            ->count('unplanned_reports.id');
 
         /*
     |--------------------------------------------------------------------------
@@ -876,12 +899,7 @@ class UnplannedReportService
 
         $reportingPersonnel = DB::query()
             ->fromSub(
-                (clone $filteredReports)
-                    ->select([
-                        'unplanned_reports.id',
-                        'unplanned_reports.reported_by',
-                    ])
-                    ->toBase(),
+                (clone $filteredReports)->toBase(),
                 'filtered_reports'
             )
             ->join(
@@ -897,13 +915,18 @@ class UnplannedReportService
             ->selectRaw(
                 'COUNT(DISTINCT filtered_reports.id) as total_reports'
             )
+            ->selectRaw(
+                'SUM(filtered_reports.priority_weight) as priority_points'
+            )
             ->groupBy('users.id', 'users.name')
+            ->orderByDesc('priority_points')
             ->orderByDesc('total_reports')
             ->orderBy('users.name')
             ->limit(20)
             ->get()
             ->map(function ($reporter) use ($totalReports) {
                 $reporter->total_reports = (int) $reporter->total_reports;
+                $reporter->priority_points = (int) $reporter->priority_points;
 
                 $reporter->percentage = $totalReports > 0
                     ? round(
@@ -921,17 +944,20 @@ class UnplannedReportService
                     'id' => $reporter->id,
                     'name' => $reporter->name,
                     'total_reports' => $reporter->total_reports,
+                    'priority_points' => $reporter->priority_points,
                     'percentage' => $reporter->percentage,
                 ];
             });
 
         /*
     |--------------------------------------------------------------------------
-    | Technician Performance Ranking
+    | Technician Jobs
     |--------------------------------------------------------------------------
+    | Satu teknisi hanya dihitung satu kali untuk satu report,
+    | meskipun terlibat dalam beberapa activity.
     */
 
-        $technicians = DB::table(
+        $technicianJobs = DB::table(
             'unplanned_report_activity_users as activity_users'
         )
             ->join(
@@ -951,42 +977,80 @@ class UnplannedReportService
                     );
                 }
             )
+            ->select([
+                'activity_users.user_id',
+                'filtered_reports.id as report_id',
+                'filtered_reports.status_code',
+                'filtered_reports.priority_weight',
+            ])
+            ->distinct();
+
+        /*
+    |--------------------------------------------------------------------------
+    | Technician Performance Ranking
+    |--------------------------------------------------------------------------
+    */
+
+        $technicians = DB::query()
+            ->fromSub($technicianJobs, 'technician_jobs')
             ->join(
                 'users',
                 'users.id',
                 '=',
-                'activity_users.user_id'
+                'technician_jobs.user_id'
             )
             ->select([
                 'users.id',
                 'users.name',
             ])
             ->selectRaw(
-                'COUNT(DISTINCT filtered_reports.id) as jobs_done'
+                'COUNT(technician_jobs.report_id) as jobs_done'
             )
             ->selectRaw("
-            COUNT(DISTINCT CASE
-                WHEN filtered_reports.status_code = 'COMPLETED'
-                THEN filtered_reports.id
-            END) as completed
+            COUNT(
+                CASE
+                    WHEN technician_jobs.status_code = 'COMPLETED'
+                    THEN technician_jobs.report_id
+                END
+            ) as completed
         ")
             ->selectRaw("
-            COUNT(DISTINCT CASE
-                WHEN filtered_reports.status_code = 'IN_PROGRESS'
-                THEN filtered_reports.id
-            END) as in_progress
+            COUNT(
+                CASE
+                    WHEN technician_jobs.status_code = 'IN_PROGRESS'
+                    THEN technician_jobs.report_id
+                END
+            ) as in_progress
         ")
             ->selectRaw("
-            (
-                COUNT(DISTINCT CASE
-                    WHEN filtered_reports.status_code = 'COMPLETED'
-                    THEN filtered_reports.id
-                END) * 10
-                +
-                COUNT(DISTINCT CASE
-                    WHEN filtered_reports.status_code = 'IN_PROGRESS'
-                    THEN filtered_reports.id
-                END) * 3
+            SUM(
+                CASE
+                    WHEN technician_jobs.status_code = 'COMPLETED'
+                    THEN technician_jobs.priority_weight
+                    ELSE 0
+                END
+            ) as completed_points
+        ")
+            ->selectRaw("
+            SUM(
+                CASE
+                    WHEN technician_jobs.status_code = 'IN_PROGRESS'
+                    THEN technician_jobs.priority_weight * 0.3
+                    ELSE 0
+                END
+            ) as in_progress_points
+        ")
+            ->selectRaw("
+            SUM(
+                CASE
+                    WHEN technician_jobs.status_code = 'COMPLETED'
+                    THEN technician_jobs.priority_weight
+
+                    WHEN technician_jobs.status_code = 'IN_PROGRESS'
+                    THEN technician_jobs.priority_weight * 0.3
+
+                    ELSE 0
+                END
             ) as performance_score
         ")
             ->groupBy('users.id', 'users.name')
@@ -1004,7 +1068,15 @@ class UnplannedReportService
                     'jobs_done' => (int) $technician->jobs_done,
                     'completed' => (int) $technician->completed,
                     'in_progress' => (int) $technician->in_progress,
-                    'performance_score' => (int) $technician->performance_score,
+                    'completed_points' => (int) $technician->completed_points,
+                    'in_progress_points' => round(
+                        (float) $technician->in_progress_points,
+                        1
+                    ),
+                    'performance_score' => round(
+                        (float) $technician->performance_score,
+                        1
+                    ),
                 ];
             });
 
