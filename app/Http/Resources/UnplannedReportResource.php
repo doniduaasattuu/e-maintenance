@@ -23,6 +23,9 @@ class UnplannedReportResource extends JsonResource
             'unplanned_report_category_id' => $this->unplanned_report_category_id,
             'unplanned_report_status_id' => $this->unplanned_report_status_id,
             'unplanned_report_priority_id' => $this->unplanned_report_priority_id,
+            'unplanned_report_section_id' => $this->unplanned_report_section_id,
+            'unplanned_report_failure_cause_id' => $this->unplanned_report_failure_cause_id,
+            'unplanned_report_equipment_type_id' => $this->unplanned_report_equipment_type_id,
             'department_id' => $this->department_id,
             'work_center_id' => $this->work_center_id,
             'equipment_id' => $this->equipment_id,
@@ -40,6 +43,10 @@ class UnplannedReportResource extends JsonResource
             'statusHistories' => UnplannedReportStatusHistoryResource::collection($this->whenLoaded('statusHistories')),
             'reporter' => new UserResource($this->whenLoaded('reporter')),
             'images' => UnplannedReportImageResource::collection($this->whenLoaded('images')),
+
+            'section' => new UnplannedReportSectionResource($this->whenLoaded('section')),
+            'failureCause' => new UnplannedReportFailureCauseResource($this->whenLoaded('failureCause')),
+            'equipmentType' => new UnplannedReportEquipmentTypeResource($this->whenLoaded('equipmentType')),
 
             'reported_at' => $this->reported_at ? Carbon::parse($this->reported_at, 'Asia/Jakarta')->format('Y-m-d h:i:s') : '',
             'completed_at' => $this->completed_at ? Carbon::parse($this->completed_at, 'Asia/Jakarta')->format('Y-m-d h:i:s') : '',

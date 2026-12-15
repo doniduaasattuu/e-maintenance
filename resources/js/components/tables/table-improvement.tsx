@@ -152,8 +152,8 @@ export default function Tableimprovement({
                                 return (
                                     <TableRow key={improvement.id}>
                                         <TableCell>
-                                            <div className="flex w-30 flex-col gap-1">
-                                                <TextLink href={route('improvements.show', improvement.id)}>{improvement.code}</TextLink>
+                                            <div className="flex w-40 flex-col gap-1">
+                                                <TextLink href={route('improvements.show', improvement.id)}>{improvement.improvement_no}</TextLink>
                                                 {/* <Tooltip>
                                                     <TooltipTrigger className="truncate text-left">
                                                         {truncateText(improvement.title, 25)}

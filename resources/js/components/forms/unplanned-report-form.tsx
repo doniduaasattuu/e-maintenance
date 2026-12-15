@@ -39,6 +39,9 @@ export type UnplannedReportFormData = {
     work_center_id: string | undefined;
     equipment_id: string | undefined;
     functional_location_id: string | undefined;
+    unplanned_report_section_id: string | undefined;
+    unplanned_report_failure_cause_id: string | undefined;
+    unplanned_report_equipment_type_id: string | undefined;
     shift_id: string | undefined;
     activity_date: string;
     cause: string;
@@ -67,6 +70,9 @@ export default function UnplannedReportForm({
     const priorities = referenceData.priorities.data ?? [];
     const departments = referenceData.departments.data ?? [];
     const workCenters = referenceData.workCenters.data ?? [];
+    const sections = referenceData.sections.data ?? [];
+    const causes = referenceData.causes.data ?? [];
+    const equipmentTypes = referenceData.equipmentTypes.data ?? [];
 
     const [selectedTechnicians, setSelectedTechnicians] = React.useState<string[]>([]);
 
@@ -158,6 +164,92 @@ export default function UnplannedReportForm({
                         <FieldError>{errors.unplanned_report_category_id}</FieldError>
                     </Field>
 
+                    <div className="grid grid-cols-1 space-y-4 sm:grid-cols-2 sm:gap-2 sm:space-y-0">
+                        <Field>
+                            <FieldLabel htmlFor="unplanned_report_section_id">Section</FieldLabel>
+
+                            <Select
+                                disabled={processing}
+                                onValueChange={(value) => setData('unplanned_report_section_id', value)}
+                                value={data.unplanned_report_section_id}
+                            >
+                                <SelectTrigger tabIndex={4} id="unplanned_report_section_id" className="truncate">
+                                    <SelectValue placeholder="Select section" />
+                                </SelectTrigger>
+
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectLabel>Sections</SelectLabel>
+
+                                        {sections.map((section) => (
+                                            <SelectItem key={section.id} value={section.id.toString()}>
+                                                {section.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+
+                            <FieldError>{errors.unplanned_report_section_id}</FieldError>
+                        </Field>
+
+                        <Field>
+                            <FieldLabel htmlFor="unplanned_report_failure_cause_id">Cause of Failure</FieldLabel>
+
+                            <Select
+                                disabled={processing}
+                                onValueChange={(value) => setData('unplanned_report_failure_cause_id', value)}
+                                value={data.unplanned_report_failure_cause_id}
+                            >
+                                <SelectTrigger tabIndex={5} id="unplanned_report_failure_cause_id" className="truncate">
+                                    <SelectValue placeholder="Select failure cause" />
+                                </SelectTrigger>
+
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectLabel>Failure causes</SelectLabel>
+
+                                        {causes.map((cause) => (
+                                            <SelectItem key={cause.id} value={cause.id.toString()}>
+                                                {cause.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+
+                            <FieldError>{errors.unplanned_report_failure_cause_id}</FieldError>
+                        </Field>
+                    </div>
+
+                    <Field>
+                        <FieldLabel htmlFor="unplanned_report_equipment_type_id">Equipment Type</FieldLabel>
+
+                        <Select
+                            disabled={processing}
+                            onValueChange={(value) => setData('unplanned_report_equipment_type_id', value)}
+                            value={data.unplanned_report_equipment_type_id}
+                        >
+                            <SelectTrigger tabIndex={6} id="unplanned_report_equipment_type_id" className="truncate">
+                                <SelectValue placeholder="Select equipment type" />
+                            </SelectTrigger>
+
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Equipment types</SelectLabel>
+
+                                    {equipmentTypes.map((type) => (
+                                        <SelectItem key={type.id} value={type.id.toString()}>
+                                            {type.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <FieldError>{errors.unplanned_report_equipment_type_id}</FieldError>
+                    </Field>
+
                     <Field>
                         <FieldLabel htmlFor="unplanned_report_priority_id">
                             Priority
@@ -169,7 +261,7 @@ export default function UnplannedReportForm({
                             onValueChange={(value) => setData('unplanned_report_priority_id', value)}
                             value={data.unplanned_report_priority_id}
                         >
-                            <SelectTrigger tabIndex={4} id="unplanned_report_priority_id" className="w-full">
+                            <SelectTrigger tabIndex={7} id="unplanned_report_priority_id" className="w-full">
                                 <SelectValue placeholder="Select a priority" />
                             </SelectTrigger>
 
@@ -211,7 +303,7 @@ export default function UnplannedReportForm({
                             <FieldLabel htmlFor="department_id">Department</FieldLabel>
 
                             <Select disabled={processing} onValueChange={(value) => setData('department_id', value)} value={data.department_id}>
-                                <SelectTrigger tabIndex={5} id="department_id" className="truncate">
+                                <SelectTrigger tabIndex={8} id="department_id" className="truncate">
                                     <SelectValue placeholder="Select department" />
                                 </SelectTrigger>
 
@@ -235,7 +327,7 @@ export default function UnplannedReportForm({
                             <FieldLabel htmlFor="work_center_id">Work Center</FieldLabel>
 
                             <Select disabled={processing} onValueChange={(value) => setData('work_center_id', value)} value={data.work_center_id}>
-                                <SelectTrigger tabIndex={6} id="work_center_id" className="truncate">
+                                <SelectTrigger tabIndex={9} id="work_center_id" className="truncate">
                                     <SelectValue placeholder="Select work center" />
                                 </SelectTrigger>
 
@@ -263,7 +355,7 @@ export default function UnplannedReportForm({
                                 value={data.functional_location_id ?? ''}
                                 processing={processing}
                                 recentlySuccessful={recentlySuccessful}
-                                tabIndex={7}
+                                tabIndex={10}
                                 id="functional_location_id"
                                 currentValue={functionalLocation}
                                 onChange={(val) => setData('functional_location_id', val ? val.toString() : '')}
@@ -278,7 +370,7 @@ export default function UnplannedReportForm({
                                 value={data.equipment_id ?? ''}
                                 processing={processing}
                                 recentlySuccessful={recentlySuccessful}
-                                tabIndex={8}
+                                tabIndex={11}
                                 id="equipment_id"
                                 currentValue={equipment}
                                 onChange={(val) => setData('equipment_id', val ? val.toString() : '')}
@@ -291,7 +383,7 @@ export default function UnplannedReportForm({
                     <FieldLabel>
                         <Field orientation="horizontal">
                             <Checkbox
-                                tabIndex={9}
+                                tabIndex={12}
                                 id="mark_as_completed"
                                 checked={data.mark_as_completed}
                                 onCheckedChange={(checked) => setData('mark_as_completed', checked === true)}
@@ -326,7 +418,7 @@ export default function UnplannedReportForm({
                         referenceData={referenceData}
                         setData={setData}
                         submit={submit}
-                        firstIndex={10}
+                        firstIndex={13}
                     />
 
                     {/* Submit */}
@@ -344,7 +436,7 @@ export default function UnplannedReportForm({
                                 !data.activity_date ||
                                 data.technician_ids.length === 0
                             }
-                            tabIndex={15}
+                            tabIndex={20}
                             recentlySuccessful={recentlySuccessful}
                             successMessage={successMessage}
                         />

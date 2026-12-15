@@ -72,6 +72,9 @@ class UnplannedReportService
                     'work_center_id' => $data['work_center_id'] ?? null,
                     'equipment_id' => $data['equipment_id'] ?? null,
                     'functional_location_id' => $data['functional_location_id'] ?? null,
+                    'unplanned_report_section_id' => $data['unplanned_report_section_id'],
+                    'unplanned_report_failure_cause_id' => $data['unplanned_report_failure_cause_id'],
+                    'unplanned_report_equipment_type_id' => $data['unplanned_report_equipment_type_id'],
                     'reported_by' => $actorId,
                     'reported_at' => $now,
                     'completed_at' => $data['mark_as_completed']
@@ -189,6 +192,9 @@ class UnplannedReportService
             'work_center_id',
             'equipment_id',
             'functional_location_id',
+            'unplanned_report_section_id',
+            'unplanned_report_failure_cause_id',
+            'unplanned_report_equipment_type_id',
         ];
 
         $unplannedReport->update(

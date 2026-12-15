@@ -88,107 +88,17 @@ class ImprovementController extends Controller
     {
         Gate::authorize('store_improvement');
 
-        $storedPaths = [];
+        $data = $request->validated();
+        $user = $request->user();
 
         try {
-            $validated = $request->validated();
-
-            $beforeImages = $validated['images_before'] ?? [];
-            $afterImages = $validated['images_after'] ?? [];
-
-            unset(
-                $validated['images_before'],
-                $validated['images_after']
-            );
-
-            $submittedStatus = ImprovementStatus::query()
-                ->where('name', 'Submitted')
-                ->firstOrFail();
-
-            DB::transaction(function () use (
-                $validated,
-                $beforeImages,
-                $afterImages,
-                $submittedStatus,
-                $request,
-                &$storedPaths
-            ) {
-                /*
-             * Generate improvement code
-             */
-                $year = now()->format('Y');
-
-                $lastImprovement = Improvement::query()
-                    ->where('code', 'like', "IMP-{$year}-%")
-                    ->latest('id')
-                    ->first();
-
-                $sequence = $lastImprovement
-                    ? ((int) substr($lastImprovement->code, -5)) + 1
-                    : 1;
-
-                $code = sprintf(
-                    'IMP-%s-%05d',
-                    $year,
-                    $sequence
-                );
-
-                /*
-             * Create improvement
-             */
-                $improvement = Improvement::create([
-                    ...$validated,
-
-                    'code' => $code,
-                    'improvement_status_id' => $submittedStatus->id,
-                    'created_by' => $request->user()->id,
-                ]);
-
-                /*
-             * Store BEFORE images
-             */
-                foreach ($beforeImages as $image) {
-                    $path = $image->store(
-                        "improvements/{$improvement->id}/before",
-                        'public'
-                    );
-
-                    $storedPaths[] = $path;
-
-                    $improvement->images()->create([
-                        'file_path' => $path,
-                        'category' => 'before',
-                        'original_name' => $image->getClientOriginalName(),
-                    ]);
-                }
-
-                /*
-             * Store AFTER images
-             */
-                foreach ($afterImages as $image) {
-                    $path = $image->store(
-                        "improvements/{$improvement->id}/after",
-                        'public'
-                    );
-
-                    $storedPaths[] = $path;
-
-                    $improvement->images()->create([
-                        'file_path' => $path,
-                        'category' => 'after',
-                        'original_name' => $image->getClientOriginalName(),
-                    ]);
-                }
-            });
+            $this->improvementService->create($data, $user);
 
             return redirect(route('improvements.index'))->with('message', [
                 'type' => 'success',
                 'description' => 'Improvement created successfully',
             ]);
         } catch (Throwable $e) {
-            foreach ($storedPaths as $path) {
-                Storage::disk('public')->delete($path);
-            }
 
             return back()->with('message', [
                 'type' => 'error',

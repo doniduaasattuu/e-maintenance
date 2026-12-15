@@ -77,11 +77,6 @@ class StoreImprovementRequest extends FormRequest
                 'string',
             ],
 
-            'implementation_date' => [
-                'nullable',
-                'date',
-            ],
-
             'remarks' => [
                 'nullable',
                 'string',
@@ -102,14 +97,14 @@ class StoreImprovementRequest extends FormRequest
             ],
 
             'images_after' => [
-                'required',
+                'nullable',
                 'array',
                 'min:1',
                 'max:5',
             ],
 
             'images_after.*' => [
-                'required',
+                'nullable',
                 'image',
                 'mimes:jpg,jpeg,png,webp',
                 'max:2048'

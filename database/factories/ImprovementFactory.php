@@ -10,13 +10,25 @@ use App\Models\ImprovementStatus;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Override;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Improvement>
  */
 class ImprovementFactory extends Factory
 {
+    private function generateImprovementNumber()
+    {
+        $number = sprintf(
+            'IMP-%s-%s',
+            now()->format('Ym'),
+            Str::upper(Str::random(6))
+        );
+
+        return $number;
+    }
     /**
      * Define the model's default state.
      *
@@ -32,7 +44,7 @@ class ImprovementFactory extends Factory
             'improvement_category_id' => ImprovementCategory::all()->random()->id ?? ImprovementCategory::factory()->create()->id,
             'improvement_status_id' => ImprovementStatus::all()->random()->id ?? ImprovementStatus::factory()->create()->id,
 
-            'code' => 'IMP-' . fake()->unique()->numerify('####'),
+            'improvement_no' => $this->generateImprovementNumber(),
             'title' => Str::ucfirst(fake()->words(4, true)),
 
             'problem' => fake()->paragraph(),

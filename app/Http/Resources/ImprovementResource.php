@@ -20,7 +20,7 @@ class ImprovementResource extends JsonResource
         return [
             'id' => $this->id,
 
-            'code' => $this->code,
+            'improvement_no' => $this->improvement_no,
             'title' => $this->title,
 
             'problem' => $this->problem,

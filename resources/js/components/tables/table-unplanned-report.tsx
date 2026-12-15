@@ -18,7 +18,10 @@ import Filter from '../filter';
 import FilterDepartment from '../filter-department';
 import FilterShift from '../filter-shift';
 import FilterUnplannedReportCategory from '../filter-unplanned-report-category';
+import FilterUnplannedReportEquipmentType from '../filter-unplanned-report-equipment-type';
+import FilterUnplannedReportFailureCause from '../filter-unplanned-report-failure-cause';
 import FilterUnplannedReportPriority from '../filter-unplanned-report-priority';
+import FilterUnplannedReportSection from '../filter-unplanned-report-section';
 import FilterUnplannedReportStatus from '../filter-unplanned-report-status';
 import FilterWithTrashed from '../filter-with-trashed';
 import FilterWorkCenter from '../filter-work-center';
@@ -29,7 +32,6 @@ import { Button } from '../ui/button';
 import { ButtonGroup } from '../ui/button-group';
 import { CommandSeparator } from '../ui/command';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
-import { getStatusClass } from '../unplanned-report-detail';
 
 interface UnplannedReportTableProps extends UnplannedReportCreateProps {
     unplannedReports: {
@@ -104,6 +106,27 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                                 </>
                             )}
 
+                            {referenceData.sections?.data && (
+                                <>
+                                    <FilterUnplannedReportSection sections={referenceData.sections?.data ?? []} />
+                                    <CommandSeparator />
+                                </>
+                            )}
+
+                            {referenceData.causes?.data && (
+                                <>
+                                    <FilterUnplannedReportFailureCause causes={referenceData.causes?.data ?? []} />
+                                    <CommandSeparator />
+                                </>
+                            )}
+
+                            {referenceData.equipmentTypes?.data && (
+                                <>
+                                    <FilterUnplannedReportEquipmentType equipmentTypes={referenceData.equipmentTypes?.data ?? []} />
+                                    <CommandSeparator />
+                                </>
+                            )}
+
                             {referenceData.shifts?.data && (
                                 <>
                                     <FilterShift shifts={referenceData.shifts?.data ?? []} />
@@ -161,13 +184,15 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                             <TableRow>
                                 <TableHead className="text-muted-foreground">#</TableHead>
 
-                                <TableHead className="text-muted-foreground min-w-60">Category</TableHead>
+                                <TableHead className="text-muted-foreground">Category</TableHead>
 
                                 <TableHead className="text-muted-foreground">Title</TableHead>
 
-                                <TableHead className="text-muted-foreground">Priority</TableHead>
-
                                 <TableHead className="text-muted-foreground">Status</TableHead>
+
+                                <TableHead className="text-muted-foreground">Section</TableHead>
+
+                                <TableHead className="text-muted-foreground">Equipment</TableHead>
 
                                 <TableHead className="text-muted-foreground">Department</TableHead>
 
@@ -187,7 +212,7 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                                     >
                                         <TableCell className="w-12.5">{meta.from + index}</TableCell>
 
-                                        <TableCell className="min-w-60">
+                                        <TableCell className="w-50">
                                             <div className="flex flex-col gap-1">
                                                 <span className={cn('font-medium', unplannedReport.deleted_at ? 'bg-red-500' : undefined)}>
                                                     {unplannedReport.can.show ? (
@@ -213,29 +238,52 @@ export default function TableUnplannedReport({ unplannedReports, withHeader = tr
                                         </TableCell>
 
                                         <TableCell>
-                                            {unplannedReport.priority ? (
-                                                <Badge variant={getPriorityVariant(unplannedReport.priority.code)}>
-                                                    {unplannedReport.priority.name}
-                                                </Badge>
-                                            ) : (
-                                                <span className="text-muted-foreground">N/A</span>
-                                            )}
-                                        </TableCell>
-
-                                        <TableCell>
-                                            {unplannedReport.status ? (
-                                                <Badge className={`${getStatusClass(unplannedReport.status.code)}`}>
-                                                    {unplannedReport.status.name}
-                                                </Badge>
-                                            ) : (
-                                                <span className="text-muted-foreground">N/A</span>
-                                            )}
+                                            <div className="flex flex-col justify-between gap-1">
+                                                <span>
+                                                    {unplannedReport.status ? (
+                                                        <span
+                                                            className={cn(
+                                                                `text-muted-foreground font-medium ${unplannedReport.status?.code == 'COMPLETED' ? 'text-lime-500' : 'text-sky-500'}`,
+                                                            )}
+                                                        >
+                                                            {unplannedReport.status.name}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-muted-foreground">N/A</span>
+                                                    )}
+                                                </span>
+                                                <span>
+                                                    {unplannedReport.priority ? (
+                                                        <Badge variant={getPriorityVariant(unplannedReport.priority.code)}>
+                                                            {unplannedReport.priority.name}
+                                                        </Badge>
+                                                    ) : (
+                                                        <span className="text-muted-foreground">N/A</span>
+                                                    )}
+                                                </span>
+                                            </div>
                                         </TableCell>
 
                                         <TableCell>
                                             <div className="flex flex-col justify-between gap-1">
+                                                <span>{unplannedReport.section?.name ? unplannedReport.section?.name : 'N/A'}</span>
+                                                <span className="text-muted-foreground">
+                                                    {unplannedReport.failureCause?.name ? unplannedReport.failureCause?.name : 'N/A'}
+                                                </span>
+                                            </div>
+                                        </TableCell>
+
+                                        <TableCell>
+                                            <div className="flex flex-col justify-between gap-1">
+                                                <span>{unplannedReport.equipmentType?.name ?? 'N/A'}</span>
+                                                <span className="text-muted-foreground">{unplannedReport.equipment?.code ?? 'N/A'}</span>
+                                            </div>
+                                        </TableCell>
+
+                                        <TableCell>
+                                            <div className="flex max-w-150 flex-col justify-between gap-1">
                                                 <span>{unplannedReport.department?.name ?? 'N/A'}</span>
-                                                <span className="text-muted-foreground">{unplannedReport.workCenter?.name ?? 'N/A'}</span>
+                                                <span className="text-muted-foreground truncate">{unplannedReport.workCenter?.name ?? 'N/A'}</span>
                                             </div>
                                         </TableCell>
 

@@ -85,7 +85,7 @@ export default function ImprovementForm({
     isEditing,
 }: ImprovementFormProps) {
     const date = new Date(data.implementation_date);
-    const [implementationDate, setImplementationDate] = useState<Date | undefined>(date);
+    const [implementationDate, setImplementationDate] = useState<Date | undefined>(isEditing ? date : undefined);
     const compressImage = useImageCompressor();
     const [isCompressing, setIsCompressing] = useState<boolean>(false);
     const isMobile = useIsMobile();
@@ -327,10 +327,7 @@ export default function ImprovementForm({
 
                     {/* Implementation Date */}
                     <Field>
-                        <FieldLabel htmlFor="implementation_date">
-                            Implementation Date
-                            <RequiredLabel />
-                        </FieldLabel>
+                        <FieldLabel htmlFor="implementation_date">Implementation Date</FieldLabel>
                         <Popover>
                             <PopoverTrigger asChild>
                                 <Button tabIndex={11} size={'sm'} variant="outline" id="implementation_date" className="justify-between font-normal">
@@ -379,7 +376,7 @@ export default function ImprovementForm({
                     <Header str="Improvement Evidence" />
                     {/* Photos Before */}
                     <PhotoInput
-                        required={false}
+                        required={true}
                         fieldId="images_before"
                         label="Photos Before"
                         variant={isMobile ? 'standard' : 'dropzone'}
@@ -423,7 +420,8 @@ export default function ImprovementForm({
                                 data.title === '' ||
                                 data.problem === '' ||
                                 data.description === '' ||
-                                data.root_cause === ''
+                                data.root_cause === '' ||
+                                (!isEditing && data.images_before == null)
                             }
                             tabIndex={15}
                             recentlySuccessful={recentlySuccessful}

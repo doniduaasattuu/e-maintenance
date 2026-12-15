@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('department_id')->nullable()->constrained('departments')->nullOnDelete();
             $table->foreignId('improvement_category_id')->constrained('improvement_categories')->restrictOnDelete();
             $table->foreignId('improvement_status_id')->constrained('improvement_statuses')->restrictOnDelete();
-            $table->string('code', 30)->unique();
+            $table->string('improvement_no', 30)->unique();
             $table->string('title', 50)->unique();
             $table->text('problem');
             $table->text('description');
@@ -29,6 +29,7 @@ return new class extends Migration
             $table->text('remarks')->nullable();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->softDeletes();
             $table->timestamps();
         });
     }

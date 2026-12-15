@@ -21,7 +21,7 @@ function DetailItem({ icon: Icon, label, value }: DetailItemProps) {
                 <span>{label}</span>
             </div>
 
-            <div className="pl-6 text-sm font-medium">{value || '-'}</div>
+            <div className="pl-6 text-sm">{value || '-'}</div>
         </div>
     );
 }
@@ -35,8 +35,8 @@ export default function CardImprovementDetail({ improvement }: CardImprovementDe
             <div className="border-b p-5">
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                        <div className="text-muted-foreground mb-1 text-sm">{data.code}</div>
-                        <h2 className="text-md font-semibold tracking-tight">{data.title}</h2>
+                        <div className="text-muted-foreground mb-1 text-sm">{data.improvement_no}</div>
+                        <h2 className="text-md tracking-tight">{data.title}</h2>
                     </div>
 
                     {data.status && (

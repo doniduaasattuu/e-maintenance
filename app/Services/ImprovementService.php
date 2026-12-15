@@ -5,14 +5,17 @@ namespace App\Services;
 use App\Models\Improvement;
 use App\Models\ImprovementStatus;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
 class ImprovementService
 {
-
+    protected string $disk = 'public';
+    protected string $storedPaths = 'images/improvements';
 
     protected function generateImprovementNo(): string
     {
@@ -34,27 +37,76 @@ class ImprovementService
     public function create(array $data, User $actor): Improvement
     {
         $now = Carbon::now('Asia/Jakarta');
-        $storedPaths = [];
+        $storedImages = [];
 
         try {
-            return DB::transaction(function () use ($data, $actor, $now, $storedPaths) {
-                $proposedStatus = ImprovementStatus::query()
-                    ->where('name', 'Proposed')
+            $beforeImages = $data['images_before'] ?? [];
+            $afterImages = $data['images_after'] ?? [];
+
+            unset(
+                $data['images_before'],
+                $data['images_after'],
+            );
+
+            return DB::transaction(function () use ($data, $actor, $now, $storedImages, $beforeImages, $afterImages) {
+                $defaultStatus = ImprovementStatus::query()
+                    ->where('name', 'Draft')
                     ->firstOrFail();
 
                 $improvement = Improvement::create([
                     ...$data,
                     'code' => $this->generateImprovementNo(),
-                    'improvement_status_id' => $proposedStatus->id,
+                    'improvement_status_id' => $defaultStatus->id,
                     'created_by' => $actor->id,
                     'created_at' => $now,
                     'proposed_at' => $now,
                 ]);
 
-                return $improvement;
+                foreach ($beforeImages as $image) {
+                    $this->storeImages($image, $improvement, $storedImages);
+                }
+
+                foreach ($afterImages as $image) {
+                    $this->storeImages($image, $improvement, $storedImages);
+                }
+
+                return $improvement->load([
+                    'functionalLocation',
+                    'equipment',
+                    'department',
+                    'category',
+                    'status',
+                    'creator',
+                    'approver',
+                    'images',
+                ]);
             });
         } catch (Throwable $exception) {
+
+            if (!empty($storedImages)) {
+                Storage::disk($this->disk)->delete($storedImages);
+            }
+
             throw $exception;
         }
+    }
+
+    private function storeImages(UploadedFile $image, Improvement $improvement, array $storedImages)
+    {
+        $path = $image->store("$this->storedPaths/$improvement->improvement_no");
+
+        if (!$path) {
+            throw new \RuntimeException(
+                'Failed to upload improvement image.'
+            );
+        }
+
+        $storedImages[] = $path;
+
+        $improvement->images()->create([
+            'file_path' => $path,
+            'category' => 'before',
+            'original_name' => $image->getClientOriginalName(),
+        ]);
     }
 }

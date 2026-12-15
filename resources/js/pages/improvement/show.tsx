@@ -16,7 +16,7 @@ interface ImprovementShowProps {
 
 const PhotoGrid = ({ title, images, onSelect }: { title: string; images: ImprovementImage[]; onSelect: (image: ImprovementImage) => void }) => (
     <div className="space-y-3">
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <h3>{title}</h3>
 
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
             {images.map((image) => (
@@ -52,14 +52,14 @@ export default function ImprovementShow({ improvement }: ImprovementShowProps) {
             href: route('improvements.index'),
         },
         {
-            title: data.code,
+            title: data.improvement_no,
             href: route('improvements.show', data.id),
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`${data.code} - Improvement`} />
+            <Head title={`${data.improvement_no} - Improvement`} />
 
             <div className="flex flex-1 flex-col space-y-6 rounded-xl p-4">
                 <HeadingSmall title="Details" description="Improvement data and information." />

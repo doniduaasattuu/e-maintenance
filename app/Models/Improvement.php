@@ -8,11 +8,12 @@ use Illuminate\Http\Request;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Improvement extends Model
 {
     /** @use HasFactory<\Database\Factories\ImprovementFactory> */
-    use HasFactory;
+    use SoftDeletes, HasFactory;
 
     protected $table = 'improvements';
 

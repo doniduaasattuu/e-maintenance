@@ -10,7 +10,10 @@ import {
     SharedData,
     Shift,
     UnplannedReportCategory,
+    UnplannedReportEquipmentType,
+    UnplannedReportFailureCause,
     UnplannedReportPriority,
+    UnplannedReportSection,
     UnplannedReportStatus,
     User,
     WorkCenter,
@@ -54,6 +57,15 @@ export interface UnplannedReportCreateProps {
             data: User[];
         };
         defaultShift: Shift;
+        sections: {
+            data: UnplannedReportSection[];
+        };
+        causes: {
+            data: UnplannedReportFailureCause[];
+        };
+        equipmentTypes: {
+            data: UnplannedReportEquipmentType[];
+        };
     };
 }
 
@@ -76,6 +88,9 @@ export default function Create({ referenceData }: UnplannedReportCreateProps) {
         work_center_id: workCenterId?.toString(),
         equipment_id: '',
         functional_location_id: '',
+        unplanned_report_section_id: '',
+        unplanned_report_failure_cause_id: '',
+        unplanned_report_equipment_type_id: '',
         mark_as_completed: true,
         shift_id: referenceData.defaultShift ? referenceData.defaultShift?.id.toString() : '',
         activity_date: getCurrentDate(),

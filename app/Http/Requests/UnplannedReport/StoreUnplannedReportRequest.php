@@ -68,6 +68,24 @@ class StoreUnplannedReportRequest extends FormRequest
                 'exists:functional_locations,id',
             ],
 
+            'unplanned_report_section_id' => [
+                'nullable',
+                'integer',
+                'exists:unplanned_report_sections,id',
+            ],
+
+            'unplanned_report_failure_cause_id' => [
+                'nullable',
+                'integer',
+                'exists:unplanned_report_failure_causes,id',
+            ],
+
+            'unplanned_report_equipment_type_id' => [
+                'nullable',
+                'integer',
+                'exists:unplanned_report_equipment_types,id',
+            ],
+
             'shift_id' => [
                 'required',
                 'integer',

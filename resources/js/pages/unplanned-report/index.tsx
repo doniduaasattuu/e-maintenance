@@ -43,27 +43,7 @@ export default function UnplannedReportIndex({ unplannedReports, filters, refere
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <TableLayout
-                moduleKey={'UNPLANNED_REPORT'}
-                className="md:w-full"
-                // action={
-                //     <Select items={items}>
-                //         <SelectTrigger className="w-full max-w-48">
-                //             <SelectValue />
-                //         </SelectTrigger>
-                //         <SelectContent>
-                //             <SelectGroup>
-                //                 <SelectLabel>Fruits</SelectLabel>
-                //                 {items.map((item) => (
-                //                     <SelectItem key={item.value} value={item.value}>
-                //                         {item.label}
-                //                     </SelectItem>
-                //                 ))}
-                //             </SelectGroup>
-                //         </SelectContent>
-                //     </Select>
-                // }
-            >
+            <TableLayout moduleKey={'UNPLANNED_REPORT'} className="md:w-full">
                 <DashboardStats stats={dashboard.stats} />
 
                 <Tabs defaultValue="data-table">

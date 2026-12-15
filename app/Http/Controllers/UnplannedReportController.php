@@ -10,8 +10,11 @@ use App\Http\Requests\UnplannedReportActivity\UpdateUnplannedReportActivityReque
 use App\Http\Resources\DepartmentResource;
 use App\Http\Resources\ShiftResource;
 use App\Http\Resources\UnplannedReportCategoryResource;
+use App\Http\Resources\UnplannedReportEquipmentTypeResource;
+use App\Http\Resources\UnplannedReportFailureCauseResource;
 use App\Http\Resources\UnplannedReportPriorityResource;
 use App\Http\Resources\UnplannedReportResource;
+use App\Http\Resources\UnplannedReportSectionResource;
 use App\Http\Resources\UnplannedReportStatusResource;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\WorkCenterResource;
@@ -20,7 +23,10 @@ use App\Models\Shift;
 use App\Models\UnplannedReport;
 use App\Models\UnplannedReportActivity;
 use App\Models\UnplannedReportCategory;
+use App\Models\UnplannedReportEquipmentType;
+use App\Models\UnplannedReportFailureCause;
 use App\Models\UnplannedReportPriority;
+use App\Models\UnplannedReportSection;
 use App\Models\UnplannedReportStatus;
 use App\Models\User;
 use App\Models\WorkCenter;
@@ -52,6 +58,9 @@ class UnplannedReportController extends Controller
         'functionalLocation',
         'reporter',
         'activities',
+        'section',
+        'failureCause',
+        'equipmentType',
     ];
 
     /**
@@ -89,6 +98,9 @@ class UnplannedReportController extends Controller
                 'shifts' => ShiftResource::collection(Shift::all()),
                 'technicians' => UserResource::collection($actor->department_id ? User::where('department_id', $actor->department_id)->get() : User::all()),
                 'defaultShift' => $this->unplannedReportService->defaultShift(),
+                'sections' => UnplannedReportSectionResource::collection(UnplannedReportSection::all()),
+                'causes' => UnplannedReportFailureCauseResource::collection(UnplannedReportFailureCause::all()),
+                'equipmentTypes' => UnplannedReportEquipmentTypeResource::collection(UnplannedReportEquipmentType::all()),
             ],
 
             'dashboard' => [
@@ -121,6 +133,9 @@ class UnplannedReportController extends Controller
                 'shifts' => ShiftResource::collection(Shift::all()),
                 'technicians' => UserResource::collection($actor->department_id ? User::where('department_id', $actor->department_id)->get() : User::all()),
                 'defaultShift' => $this->unplannedReportService->defaultShift(),
+                'sections' => UnplannedReportSectionResource::collection(UnplannedReportSection::all()),
+                'causes' => UnplannedReportFailureCauseResource::collection(UnplannedReportFailureCause::all()),
+                'equipmentTypes' => UnplannedReportEquipmentTypeResource::collection(UnplannedReportEquipmentType::all()),
             ],
         ]);
     }
@@ -180,6 +195,10 @@ class UnplannedReportController extends Controller
             'statusHistories.editor',
 
             'images',
+
+            'section',
+            'failureCause',
+            'equipmentType',
         ]);
 
         return Inertia::render('unplanned-report/show', [
@@ -192,6 +211,9 @@ class UnplannedReportController extends Controller
                 'departments' => DepartmentResource::collection(Department::all()),
                 'shifts' => ShiftResource::collection(Shift::all()),
                 'technicians' => UserResource::collection($actor->department_id ? User::where('department_id', $actor->department_id)->get() : User::all()),
+                'sections' => UnplannedReportSectionResource::collection(UnplannedReportSection::all()),
+                'causes' => UnplannedReportFailureCauseResource::collection(UnplannedReportFailureCause::all()),
+                'equipmentTypes' => UnplannedReportEquipmentTypeResource::collection(UnplannedReportEquipmentType::all()),
             ],
         ]);
     }

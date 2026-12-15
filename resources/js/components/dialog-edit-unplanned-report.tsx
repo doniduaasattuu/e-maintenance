@@ -34,6 +34,9 @@ type EditUnplannedReportFormData = {
     work_center_id: string;
     equipment_id: string;
     functional_location_id: string;
+    unplanned_report_section_id: string;
+    unplanned_report_failure_cause_id: string;
+    unplanned_report_equipment_type_id: string;
 };
 
 export default function DialogEditUnplannedReport({
@@ -48,6 +51,9 @@ export default function DialogEditUnplannedReport({
     const priorities = referenceData.priorities.data ?? [];
     const departments = referenceData.departments.data ?? [];
     const workCenters = referenceData.workCenters.data ?? [];
+    const sections = referenceData.sections.data ?? [];
+    const causes = referenceData.causes.data ?? [];
+    const equipmentTypes = referenceData.equipmentTypes.data ?? [];
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm<EditUnplannedReportFormData>({
         title: report.title,
@@ -58,6 +64,9 @@ export default function DialogEditUnplannedReport({
         work_center_id: report.work_center_id?.toString() ?? '',
         equipment_id: report.equipment_id?.toString() ?? '',
         functional_location_id: report.functional_location_id?.toString() ?? '',
+        unplanned_report_section_id: report.unplanned_report_section_id?.toString() ?? '',
+        unplanned_report_failure_cause_id: report.unplanned_report_failure_cause_id?.toString() ?? '',
+        unplanned_report_equipment_type_id: report.unplanned_report_equipment_type_id?.toString() ?? '',
     });
 
     useEffect(() => {
@@ -67,6 +76,9 @@ export default function DialogEditUnplannedReport({
                 description: report.description ?? '',
                 unplanned_report_category_id: report.unplanned_report_category_id?.toString() ?? '',
                 unplanned_report_priority_id: report.unplanned_report_priority_id?.toString() ?? '',
+                unplanned_report_section_id: report.unplanned_report_section_id?.toString() ?? '',
+                unplanned_report_failure_cause_id: report.unplanned_report_failure_cause_id?.toString() ?? '',
+                unplanned_report_equipment_type_id: report.unplanned_report_equipment_type_id?.toString() ?? '',
                 department_id: report.department_id?.toString() ?? '',
                 work_center_id: report.work_center_id?.toString() ?? '',
                 equipment_id: report.equipment_id?.toString() ?? '',
@@ -199,12 +211,98 @@ export default function DialogEditUnplannedReport({
                         </Field>
                     </div>
 
+                    <div className="grid grid-cols-1 space-y-4 sm:grid-cols-2 sm:gap-2 sm:space-y-0">
+                        <Field>
+                            <FieldLabel htmlFor="unplanned_report_section_id">Section</FieldLabel>
+
+                            <Select
+                                disabled={processing}
+                                onValueChange={(value) => setData('unplanned_report_section_id', value)}
+                                value={data.unplanned_report_section_id}
+                            >
+                                <SelectTrigger tabIndex={5} id="unplanned_report_section_id" className="truncate">
+                                    <SelectValue placeholder="Select section" />
+                                </SelectTrigger>
+
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectLabel>Sections</SelectLabel>
+
+                                        {sections.map((section) => (
+                                            <SelectItem key={section.id} value={section.id.toString()}>
+                                                {section.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+
+                            <FieldError>{errors.unplanned_report_section_id}</FieldError>
+                        </Field>
+
+                        <Field>
+                            <FieldLabel htmlFor="unplanned_report_failure_cause_id">Cause of Failure</FieldLabel>
+
+                            <Select
+                                disabled={processing}
+                                onValueChange={(value) => setData('unplanned_report_failure_cause_id', value)}
+                                value={data.unplanned_report_failure_cause_id}
+                            >
+                                <SelectTrigger tabIndex={6} id="unplanned_report_failure_cause_id" className="truncate">
+                                    <SelectValue placeholder="Select failure cause" />
+                                </SelectTrigger>
+
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectLabel>Failure causes</SelectLabel>
+
+                                        {causes.map((cause) => (
+                                            <SelectItem key={cause.id} value={cause.id.toString()}>
+                                                {cause.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+
+                            <FieldError>{errors.unplanned_report_failure_cause_id}</FieldError>
+                        </Field>
+                    </div>
+
+                    <Field>
+                        <FieldLabel htmlFor="unplanned_report_equipment_type_id">Equipment Type</FieldLabel>
+
+                        <Select
+                            disabled={processing}
+                            onValueChange={(value) => setData('unplanned_report_equipment_type_id', value)}
+                            value={data.unplanned_report_equipment_type_id}
+                        >
+                            <SelectTrigger tabIndex={7} id="unplanned_report_equipment_type_id" className="truncate">
+                                <SelectValue placeholder="Select equipment type" />
+                            </SelectTrigger>
+
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Equipment types</SelectLabel>
+
+                                    {equipmentTypes.map((type) => (
+                                        <SelectItem key={type.id} value={type.id.toString()}>
+                                            {type.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <FieldError>{errors.unplanned_report_equipment_type_id}</FieldError>
+                    </Field>
+
                     <div className="grid grid-cols-1 gap-2 space-y-4 sm:grid-cols-2 sm:space-y-0">
                         <Field>
                             <FieldLabel htmlFor="edit-department">Department</FieldLabel>
 
                             <Select value={data.department_id} onValueChange={(value) => setData('department_id', value)} disabled={processing}>
-                                <SelectTrigger tabIndex={5} id="edit-department" className="truncate">
+                                <SelectTrigger tabIndex={8} id="edit-department" className="truncate">
                                     <SelectValue placeholder="Select department" />
                                 </SelectTrigger>
 
@@ -228,7 +326,7 @@ export default function DialogEditUnplannedReport({
                             <FieldLabel htmlFor="edit-work-center">Work Center</FieldLabel>
 
                             <Select value={data.work_center_id} onValueChange={(value) => setData('work_center_id', value)} disabled={processing}>
-                                <SelectTrigger tabIndex={6} id="edit-work-center" className="truncate">
+                                <SelectTrigger tabIndex={9} id="edit-work-center" className="truncate">
                                     <SelectValue placeholder="Select work center" />
                                 </SelectTrigger>
 
@@ -254,7 +352,7 @@ export default function DialogEditUnplannedReport({
                             <FieldLabel htmlFor="edit-functional-location">Functional Location</FieldLabel>
 
                             <FunctionalLocationSelect
-                                tabIndex={7}
+                                tabIndex={10}
                                 value={data.functional_location_id}
                                 processing={processing}
                                 recentlySuccessful={recentlySuccessful}
@@ -271,7 +369,7 @@ export default function DialogEditUnplannedReport({
                             <FieldLabel htmlFor="edit-equipment">Equipment</FieldLabel>
 
                             <EquipmentSelect
-                                tabIndex={8}
+                                tabIndex={11}
                                 value={data.equipment_id}
                                 processing={processing}
                                 recentlySuccessful={recentlySuccessful}
@@ -287,7 +385,7 @@ export default function DialogEditUnplannedReport({
 
                     <DialogFooter>
                         <ButtonSubmit
-                            tabIndex={9}
+                            tabIndex={12}
                             processing={processing}
                             label="Save Changes"
                             disabled={

@@ -26,6 +26,9 @@ class UnplannedReport extends Model
         'work_center_id',
         'equipment_id',
         'functional_location_id',
+        'unplanned_report_section_id',
+        'unplanned_report_failure_cause_id',
+        'unplanned_report_equipment_type_id',
         'reported_by',
         'reported_at',
         'completed_at',
@@ -43,6 +46,11 @@ class UnplannedReport extends Model
         $department = $request->query('department');
         $category = $request->query('unplanned-report-category');
         $priority = $request->query('unplanned-report-priority');
+
+        $section = $request->query('section');
+        $failureCause = $request->query('failureCause');
+        $equipmentType = $request->query('equipmentType');
+
         $status = $request->query('unplanned-report-status');
         $workCenterCode = $request->query('work-center');
         $withTrashed = $request->boolean('withTrashed');
@@ -108,6 +116,30 @@ class UnplannedReport extends Model
             });
         } elseif ($workCenterCode && is_string($workCenterCode)) {
             $builder->whereRelation('workCenter', 'code', $workCenterCode);
+        }
+
+        if ($section && is_array($section)) {
+            $builder->whereHas('section', function ($query) use ($section) {
+                $query->whereIn('code', $section);
+            });
+        } elseif ($section && is_string($section)) {
+            $builder->whereRelation('section', 'code', $section);
+        }
+
+        if ($failureCause && is_array($failureCause)) {
+            $builder->whereHas('failureCause', function ($query) use ($failureCause) {
+                $query->whereIn('code', $failureCause);
+            });
+        } elseif ($failureCause && is_string($failureCause)) {
+            $builder->whereRelation('failureCause', 'code', $failureCause);
+        }
+
+        if ($equipmentType && is_array($equipmentType)) {
+            $builder->whereHas('equipmentType', function ($query) use ($equipmentType) {
+                $query->whereIn('code', $equipmentType);
+            });
+        } elseif ($equipmentType && is_string($equipmentType)) {
+            $builder->whereRelation('equipmentType', 'code', $equipmentType);
         }
 
         if ($withTrashed) {
@@ -203,5 +235,20 @@ class UnplannedReport extends Model
     public function images(): HasMany
     {
         return $this->hasMany(UnplannedReportImage::class, 'unplanned_report_id', 'id');
+    }
+
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(UnplannedReportSection::class, 'unplanned_report_section_id', 'id');
+    }
+
+    public function failureCause(): BelongsTo
+    {
+        return $this->belongsTo(UnplannedReportFailureCause::class, 'unplanned_report_failure_cause_id', 'id');
+    }
+
+    public function equipmentType(): BelongsTo
+    {
+        return $this->belongsTo(UnplannedReportEquipmentType::class, 'unplanned_report_equipment_type_id', 'id');
     }
 }

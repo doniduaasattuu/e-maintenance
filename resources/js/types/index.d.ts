@@ -555,7 +555,7 @@ export interface ImprovementStatus {
 export interface Improvement {
     id: number;
 
-    code: string;
+    improvement_no: string;
     title: string;
 
     functional_location_id: number;
@@ -667,6 +667,9 @@ export interface UnplannedReport {
     unplanned_report_category_id: number;
     unplanned_report_status_id: number | null;
     unplanned_report_priority_id: number | null;
+    unplanned_report_section_id: number | null;
+    unplanned_report_failure_cause_id: number | null;
+    unplanned_report_equipment_type_id: number | null;
     department_id: number | null;
     work_center_id: number | null;
     equipment_id: number | null;
@@ -689,6 +692,10 @@ export interface UnplannedReport {
     activities?: UnplannedReportActivity[] | [] | null;
     images?: UnplannedReportImage[] | null;
     statusHistories?: UnplannedReportStatusHistory[] | null;
+
+    section?: UnplannedReportSection | null;
+    failureCause?: UnplannedReportFailureCause | null;
+    equipmentType?: UnplannedReportEquipmentType | null;
 
     can: {
         show: boolean;
@@ -799,4 +806,28 @@ export interface DashboardStats {
 export interface UnplannedReportDashboard {
     stats: DashboardStats;
     leaderboards: Leaderboards;
+}
+
+export interface UnplannedReportSection {
+    id: number;
+    code: string;
+    name: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface UnplannedReportFailureCause {
+    id: number;
+    code: string;
+    name: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface UnplannedReportEquipmentType {
+    id: number;
+    code: string;
+    name: string;
+    created_at: string;
+    updated_at: string;
 }

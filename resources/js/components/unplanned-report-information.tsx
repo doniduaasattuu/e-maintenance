@@ -53,7 +53,6 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
                     {/* Description */}
                     <div className="space-y-2">
                         <h3 className="text-sm font-medium">Description</h3>
-
                         <p className="text-muted-foreground truncate text-sm leading-relaxed whitespace-pre-line">
                             {unplannedReport.description || 'No description provided.'}
                         </p>
@@ -63,7 +62,6 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
                         {/* Priority */}
                         <div className="space-y-2">
                             <p className="text-muted-foreground text-xs">Priority</p>
-
                             {unplannedReport.priority ? (
                                 <Badge className={getPriorityClass(unplannedReport.priority.code)}>{unplannedReport.priority.name}</Badge>
                             ) : (
@@ -74,21 +72,18 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
                         {/* Department */}
                         <div className="space-y-2">
                             <p className="text-muted-foreground text-xs">Department</p>
-
                             <p className="text-sm font-medium">{unplannedReport.department?.name ?? 'N/A'}</p>
                         </div>
 
                         {/* Work Center */}
                         <div className="space-y-2">
                             <p className="text-muted-foreground text-xs">Work Center</p>
-
                             <p className="text-sm font-medium">{unplannedReport.workCenter?.name ?? 'N/A'}</p>
                         </div>
 
                         {/* Created At */}
                         <div className="space-y-2">
                             <p className="text-muted-foreground text-xs">Category</p>
-
                             <div className="flex items-center gap-2">
                                 <span className="text-sm font-medium">{unplannedReport.category?.name}</span>
                             </div>
@@ -97,15 +92,31 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
                         {/* Equipment */}
                         <div className="space-y-2">
                             <p className="text-muted-foreground text-xs">Equipment</p>
-
                             <p className="text-sm font-medium">{unplannedReport.equipment?.code ?? 'N/A'}</p>
                         </div>
 
                         {/* Functional Location */}
                         <div className="space-y-2">
                             <p className="text-muted-foreground text-xs">Functional Location</p>
-
                             <p className="text-sm font-medium">{unplannedReport.functionalLocation?.code ?? 'N/A'}</p>
+                        </div>
+
+                        {/* Section */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Section</p>
+                            <p className="text-sm font-medium">{unplannedReport.section?.name ?? 'N/A'}</p>
+                        </div>
+
+                        {/* Cause of Failure */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Cause of Failure</p>
+                            <p className="text-sm font-medium">{unplannedReport.failureCause?.name ?? 'N/A'}</p>
+                        </div>
+
+                        {/* Equipment Type */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Equipment Type</p>
+                            <p className="text-sm font-medium">{unplannedReport.equipmentType?.name ?? 'N/A'}</p>
                         </div>
 
                         {/* Reporter */}
@@ -114,7 +125,6 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
 
                             <div className="flex items-center gap-2">
                                 <User className="text-muted-foreground size-4" />
-
                                 <span className="text-sm font-medium">{unplannedReport.reporter?.name ?? 'N/A'}</span>
                             </div>
                         </div>
@@ -125,7 +135,6 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
 
                             <div className="flex items-center gap-2">
                                 <CalendarDays className="text-muted-foreground size-4" />
-
                                 <span className="text-sm">{formatDate(unplannedReport.reported_at)}</span>
                             </div>
                         </div>
@@ -136,7 +145,6 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
 
                             <div className="flex items-center gap-2">
                                 <Clock className="text-muted-foreground size-4" />
-
                                 <span className="text-sm">{formatDate(unplannedReport.completed_at)}</span>
                             </div>
                         </div>
