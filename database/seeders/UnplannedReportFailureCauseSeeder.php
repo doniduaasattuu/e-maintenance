@@ -22,6 +22,7 @@ class UnplannedReportFailureCauseSeeder extends Seeder
             ['code' => 'POOR_DESIGNED', 'name' => 'Poor Designed'],
             ['code' => 'MISS_OPERATION', 'name' => 'Miss Operation'],
             ['code' => 'LACK_OF_KNOWLEDGE', 'name' => 'Lack of Knowledge'],
+            ['code' => 'OTHER', 'name' => 'Other'],
         ];
 
         $data = array_map(fn($cause) => [

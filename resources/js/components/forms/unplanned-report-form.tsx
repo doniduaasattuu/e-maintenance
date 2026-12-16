@@ -7,10 +7,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
 import { Equipment, FunctionalLocation, UnplannedReportPriority } from '@/types';
-import React, { FormEventHandler } from 'react';
+import React, { FormEventHandler, useEffect, useState } from 'react';
 import EquipmentSelect from '../equipment-select';
 import FunctionalLocationSelect from '../functional-location-select';
 import { Badge } from '../ui/badge';
+import { Card, CardContent } from '../ui/card';
 import { Checkbox } from '../ui/checkbox';
 import UnplannedReportActivityFields from './unplanned-report-activity-fields';
 
@@ -49,6 +50,12 @@ export type UnplannedReportFormData = {
     notes: string;
     technician_ids: string[];
     images?: File[] | null;
+
+    machine_id?: string | undefined;
+
+    breakdown_started_at: string | undefined;
+    repair_started_at: string | undefined;
+    restored_at: string | undefined;
 };
 
 export default function UnplannedReportForm({
@@ -66,13 +73,14 @@ export default function UnplannedReportForm({
     equipment,
     className,
 }: UnplannedReportFormProps) {
-    const categories = referenceData.categories.data ?? [];
-    const priorities = referenceData.priorities.data ?? [];
-    const departments = referenceData.departments.data ?? [];
-    const workCenters = referenceData.workCenters.data ?? [];
-    const sections = referenceData.sections.data ?? [];
-    const causes = referenceData.causes.data ?? [];
-    const equipmentTypes = referenceData.equipmentTypes.data ?? [];
+    const categories = referenceData?.categories?.data ?? [];
+    const priorities = referenceData?.priorities?.data ?? [];
+    const departments = referenceData?.departments?.data ?? [];
+    const workCenters = referenceData?.workCenters?.data ?? [];
+    const sections = referenceData?.sections?.data ?? [];
+    const causes = referenceData?.causes?.data ?? [];
+    const equipmentTypes = referenceData?.equipmentTypes?.data ?? [];
+    const machines = referenceData?.machines?.data ?? [];
 
     const [selectedTechnicians, setSelectedTechnicians] = React.useState<string[]>([]);
 
@@ -84,6 +92,18 @@ export default function UnplannedReportForm({
         HIGH: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
         CRITICAL: 'bg-red-500/10 text-red-600 dark:text-red-400',
     };
+
+    const breakdown = categories.find((category) => category.code == 'BREAKDOWN');
+    const [isBreakdown, setIsBreakdown] = useState<boolean>(false);
+
+    useEffect(() => {
+        if (breakdown?.id.toString() == data.unplanned_report_category_id) {
+            setIsBreakdown(true);
+        } else {
+            setIsBreakdown(false);
+            setData('breakdown_started_at', undefined);
+        }
+    }, [breakdown?.id, data.unplanned_report_category_id, setData]);
 
     return (
         <form onSubmit={submit} className={cn('space-y-4', className)}>
@@ -164,16 +184,127 @@ export default function UnplannedReportForm({
                         <FieldError>{errors.unplanned_report_category_id}</FieldError>
                     </Field>
 
+                    {isBreakdown && (
+                        <Card className="bg-sidebar">
+                            <CardContent className="space-y-4 p-4">
+                                <Field>
+                                    <FieldLabel htmlFor="breakdown_started_at">
+                                        Breakdown Started At
+                                        <RequiredLabel />
+                                    </FieldLabel>
+
+                                    <Input
+                                        tabIndex={4}
+                                        id="breakdown_started_at"
+                                        type="datetime-local"
+                                        value={data.breakdown_started_at}
+                                        onChange={(e) => setData('breakdown_started_at', e.target.value)}
+                                        disabled={processing}
+                                        className="bg-background"
+                                        aria-invalid={!!errors.breakdown_started_at}
+                                    />
+
+                                    {errors.breakdown_started_at ? (
+                                        <FieldError>{errors.breakdown_started_at}</FieldError>
+                                    ) : (
+                                        <FieldDescription className="text-xs">
+                                            Catat tanggal dan waktu aktual saat mesin berhenti beroperasi.
+                                        </FieldDescription>
+                                    )}
+                                </Field>
+
+                                <Field>
+                                    <FieldLabel htmlFor="repair_started_at">Repair Started At</FieldLabel>
+
+                                    <Input
+                                        tabIndex={5}
+                                        id="repair_started_at"
+                                        type="datetime-local"
+                                        value={data.repair_started_at}
+                                        onChange={(e) => setData('repair_started_at', e.target.value)}
+                                        disabled={processing}
+                                        className="bg-background"
+                                        aria-invalid={!!errors.repair_started_at}
+                                    />
+
+                                    {errors.repair_started_at ? (
+                                        <FieldError>{errors.repair_started_at}</FieldError>
+                                    ) : (
+                                        <FieldDescription className="text-xs">
+                                            Catat tanggal dan waktu aktual saat pekerjaan perbaikan dimulai.
+                                        </FieldDescription>
+                                    )}
+                                </Field>
+
+                                <Field>
+                                    <FieldLabel htmlFor="restored_at">Restored At</FieldLabel>
+
+                                    <Input
+                                        tabIndex={6}
+                                        id="restored_at"
+                                        type="datetime-local"
+                                        value={data.restored_at}
+                                        onChange={(e) => setData('restored_at', e.target.value)}
+                                        disabled={processing}
+                                        className="bg-background"
+                                        aria-invalid={!!errors.restored_at}
+                                    />
+
+                                    {errors.restored_at ? (
+                                        <FieldError>{errors.restored_at}</FieldError>
+                                    ) : (
+                                        <FieldDescription className="text-xs">
+                                            Catat tanggal dan waktu aktual saat mesin mulai beroperasi.
+                                        </FieldDescription>
+                                    )}
+                                </Field>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    <Field>
+                        <FieldLabel htmlFor="machine_id">
+                            Machine
+                            <RequiredLabel />
+                        </FieldLabel>
+
+                        <Select disabled={processing} onValueChange={(value) => setData('machine_id', value)} value={data.machine_id}>
+                            <SelectTrigger tabIndex={7} id="machine_id" className="truncate">
+                                <SelectValue placeholder="Select a machine" />
+                            </SelectTrigger>
+
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel className="text-muted-foreground">Machine</SelectLabel>
+
+                                    {machines.map((machine) => (
+                                        <SelectItem key={machine.id} value={machine.id.toString()}>
+                                            {machine.code}
+                                            <Badge variant="secondary" className="text-muted-foreground">
+                                                {machine.name}
+                                            </Badge>
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <FieldError>{errors.machine_id}</FieldError>
+                    </Field>
+
                     <div className="grid grid-cols-1 space-y-4 sm:grid-cols-2 sm:gap-2 sm:space-y-0">
                         <Field>
-                            <FieldLabel htmlFor="unplanned_report_section_id">Section</FieldLabel>
+                            <FieldLabel htmlFor="unplanned_report_section_id">
+                                Section
+                                <RequiredLabel />
+                            </FieldLabel>
 
                             <Select
                                 disabled={processing}
                                 onValueChange={(value) => setData('unplanned_report_section_id', value)}
                                 value={data.unplanned_report_section_id}
                             >
-                                <SelectTrigger tabIndex={4} id="unplanned_report_section_id" className="truncate">
+                                <SelectTrigger tabIndex={8} id="unplanned_report_section_id" className="truncate">
                                     <SelectValue placeholder="Select section" />
                                 </SelectTrigger>
 
@@ -194,14 +325,17 @@ export default function UnplannedReportForm({
                         </Field>
 
                         <Field>
-                            <FieldLabel htmlFor="unplanned_report_failure_cause_id">Cause of Failure</FieldLabel>
+                            <FieldLabel htmlFor="unplanned_report_failure_cause_id">
+                                Cause of Failure
+                                {isBreakdown && <RequiredLabel />}
+                            </FieldLabel>
 
                             <Select
                                 disabled={processing}
                                 onValueChange={(value) => setData('unplanned_report_failure_cause_id', value)}
                                 value={data.unplanned_report_failure_cause_id}
                             >
-                                <SelectTrigger tabIndex={5} id="unplanned_report_failure_cause_id" className="truncate">
+                                <SelectTrigger tabIndex={9} id="unplanned_report_failure_cause_id" className="truncate">
                                     <SelectValue placeholder="Select failure cause" />
                                 </SelectTrigger>
 
@@ -223,14 +357,17 @@ export default function UnplannedReportForm({
                     </div>
 
                     <Field>
-                        <FieldLabel htmlFor="unplanned_report_equipment_type_id">Equipment Type</FieldLabel>
+                        <FieldLabel htmlFor="unplanned_report_equipment_type_id">
+                            Equipment Type
+                            <RequiredLabel />
+                        </FieldLabel>
 
                         <Select
                             disabled={processing}
                             onValueChange={(value) => setData('unplanned_report_equipment_type_id', value)}
                             value={data.unplanned_report_equipment_type_id}
                         >
-                            <SelectTrigger tabIndex={6} id="unplanned_report_equipment_type_id" className="truncate">
+                            <SelectTrigger tabIndex={10} id="unplanned_report_equipment_type_id" className="truncate">
                                 <SelectValue placeholder="Select equipment type" />
                             </SelectTrigger>
 
@@ -261,7 +398,7 @@ export default function UnplannedReportForm({
                             onValueChange={(value) => setData('unplanned_report_priority_id', value)}
                             value={data.unplanned_report_priority_id}
                         >
-                            <SelectTrigger tabIndex={7} id="unplanned_report_priority_id" className="w-full">
+                            <SelectTrigger tabIndex={11} id="unplanned_report_priority_id" className="w-full">
                                 <SelectValue placeholder="Select a priority" />
                             </SelectTrigger>
 
@@ -303,7 +440,7 @@ export default function UnplannedReportForm({
                             <FieldLabel htmlFor="department_id">Department</FieldLabel>
 
                             <Select disabled={processing} onValueChange={(value) => setData('department_id', value)} value={data.department_id}>
-                                <SelectTrigger tabIndex={8} id="department_id" className="truncate">
+                                <SelectTrigger tabIndex={12} id="department_id" className="truncate">
                                     <SelectValue placeholder="Select department" />
                                 </SelectTrigger>
 
@@ -327,7 +464,7 @@ export default function UnplannedReportForm({
                             <FieldLabel htmlFor="work_center_id">Work Center</FieldLabel>
 
                             <Select disabled={processing} onValueChange={(value) => setData('work_center_id', value)} value={data.work_center_id}>
-                                <SelectTrigger tabIndex={9} id="work_center_id" className="truncate">
+                                <SelectTrigger tabIndex={13} id="work_center_id" className="truncate">
                                     <SelectValue placeholder="Select work center" />
                                 </SelectTrigger>
 
@@ -355,7 +492,7 @@ export default function UnplannedReportForm({
                                 value={data.functional_location_id ?? ''}
                                 processing={processing}
                                 recentlySuccessful={recentlySuccessful}
-                                tabIndex={10}
+                                tabIndex={14}
                                 id="functional_location_id"
                                 currentValue={functionalLocation}
                                 onChange={(val) => setData('functional_location_id', val ? val.toString() : '')}
@@ -370,7 +507,7 @@ export default function UnplannedReportForm({
                                 value={data.equipment_id ?? ''}
                                 processing={processing}
                                 recentlySuccessful={recentlySuccessful}
-                                tabIndex={11}
+                                tabIndex={15}
                                 id="equipment_id"
                                 currentValue={equipment}
                                 onChange={(val) => setData('equipment_id', val ? val.toString() : '')}
@@ -383,7 +520,7 @@ export default function UnplannedReportForm({
                     <FieldLabel>
                         <Field orientation="horizontal">
                             <Checkbox
-                                tabIndex={12}
+                                tabIndex={16}
                                 id="mark_as_completed"
                                 checked={data.mark_as_completed}
                                 onCheckedChange={(checked) => setData('mark_as_completed', checked === true)}
@@ -418,7 +555,7 @@ export default function UnplannedReportForm({
                         referenceData={referenceData}
                         setData={setData}
                         submit={submit}
-                        firstIndex={13}
+                        firstIndex={17}
                     />
 
                     {/* Submit */}
@@ -434,9 +571,14 @@ export default function UnplannedReportForm({
                                 !data.shift_id ||
                                 data.action_taken.trim() === '' ||
                                 !data.activity_date ||
+                                !data.unplanned_report_section_id ||
+                                !data.unplanned_report_equipment_type_id ||
+                                !data.machine_id ||
+                                (!data.breakdown_started_at && isBreakdown) ||
+                                (!data.unplanned_report_failure_cause_id && isBreakdown) ||
                                 data.technician_ids.length === 0
                             }
-                            tabIndex={20}
+                            tabIndex={24}
                             recentlySuccessful={recentlySuccessful}
                             successMessage={successMessage}
                         />

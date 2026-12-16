@@ -7,6 +7,7 @@ import { getCurrentDate } from '@/lib/utils';
 import {
     BreadcrumbItem,
     Department,
+    Machine,
     SharedData,
     Shift,
     UnplannedReportCategory,
@@ -66,6 +67,9 @@ export interface UnplannedReportCreateProps {
         equipmentTypes: {
             data: UnplannedReportEquipmentType[];
         };
+        machines: {
+            data: Machine[];
+        };
     };
 }
 
@@ -99,6 +103,10 @@ export default function Create({ referenceData }: UnplannedReportCreateProps) {
         notes: '',
         technician_ids: [String(user.id)],
         images: [],
+        breakdown_started_at: '',
+        repair_started_at: '',
+        restored_at: '',
+        machine_id: '',
     });
 
     const submit: FormEventHandler = (e) => {

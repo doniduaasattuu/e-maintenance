@@ -31,6 +31,7 @@ class UnplannedReportResource extends JsonResource
             'equipment_id' => $this->equipment_id,
             'functional_location_id' => $this->functional_location_id,
             'reported_by' => $this->reported_by,
+            'machine_id' => $this->machine_id,
 
             'category' => new UnplannedReportCategoryResource($this->whenLoaded('category')),
             'status' => new UnplannedReportStatusResource($this->whenLoaded('status')),
@@ -43,6 +44,8 @@ class UnplannedReportResource extends JsonResource
             'statusHistories' => UnplannedReportStatusHistoryResource::collection($this->whenLoaded('statusHistories')),
             'reporter' => new UserResource($this->whenLoaded('reporter')),
             'images' => UnplannedReportImageResource::collection($this->whenLoaded('images')),
+            'breakdown' => new UnplannedReportBreakdownResource($this->whenLoaded('breakdown')),
+            'machine' => new MachineResource($this->whenLoaded('machine')),
 
             'section' => new UnplannedReportSectionResource($this->whenLoaded('section')),
             'failureCause' => new UnplannedReportFailureCauseResource($this->whenLoaded('failureCause')),

@@ -1,7 +1,7 @@
 import ButtonSubmit from '@/components/button-submit';
 import RequiredLabel from '@/components/required-label';
 
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,9 +13,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 import { Equipment, FunctionalLocation, UnplannedReport } from '@/types';
 import { useForm } from '@inertiajs/react';
-import { Dispatch, FormEvent, SetStateAction, useEffect } from 'react';
+import { Dispatch, FormEvent, SetStateAction, useEffect, useState } from 'react';
 
+import { toDatetimeLocal } from '@/lib/utils';
 import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
+import { Badge } from './ui/badge';
+import { Card, CardContent } from './ui/card';
 
 interface DialogEditUnplannedReportProps extends UnplannedReportCreateProps {
     report: UnplannedReport;
@@ -37,6 +40,10 @@ type EditUnplannedReportFormData = {
     unplanned_report_section_id: string;
     unplanned_report_failure_cause_id: string;
     unplanned_report_equipment_type_id: string;
+    machine_id: string;
+    breakdown_started_at: string;
+    repair_started_at: string;
+    restored_at: string;
 };
 
 export default function DialogEditUnplannedReport({
@@ -47,45 +54,71 @@ export default function DialogEditUnplannedReport({
     functionalLocation,
     equipment,
 }: DialogEditUnplannedReportProps) {
-    const categories = referenceData.categories.data ?? [];
-    const priorities = referenceData.priorities.data ?? [];
-    const departments = referenceData.departments.data ?? [];
-    const workCenters = referenceData.workCenters.data ?? [];
-    const sections = referenceData.sections.data ?? [];
-    const causes = referenceData.causes.data ?? [];
-    const equipmentTypes = referenceData.equipmentTypes.data ?? [];
+    const categories = referenceData?.categories?.data ?? [];
+    const priorities = referenceData?.priorities?.data ?? [];
+    const departments = referenceData?.departments?.data ?? [];
+    const workCenters = referenceData?.workCenters?.data ?? [];
+    const sections = referenceData?.sections?.data ?? [];
+    const causes = referenceData?.causes?.data ?? [];
+    const equipmentTypes = referenceData?.equipmentTypes?.data ?? [];
+    const machines = referenceData?.machines?.data ?? [];
+
+    const breakdown = categories.find((category) => category.code == 'BREAKDOWN');
+    const [isBreakdown, setIsBreakdown] = useState<boolean>(false);
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm<EditUnplannedReportFormData>({
-        title: report.title,
-        description: report.description ?? '',
-        unplanned_report_priority_id: report.unplanned_report_priority_id?.toString() ?? '',
-        unplanned_report_category_id: report.unplanned_report_category_id?.toString() ?? '',
-        department_id: report.department_id?.toString() ?? '',
-        work_center_id: report.work_center_id?.toString() ?? '',
-        equipment_id: report.equipment_id?.toString() ?? '',
-        functional_location_id: report.functional_location_id?.toString() ?? '',
-        unplanned_report_section_id: report.unplanned_report_section_id?.toString() ?? '',
-        unplanned_report_failure_cause_id: report.unplanned_report_failure_cause_id?.toString() ?? '',
-        unplanned_report_equipment_type_id: report.unplanned_report_equipment_type_id?.toString() ?? '',
+        title: report?.title,
+        description: report?.description ?? '',
+        unplanned_report_priority_id: report?.unplanned_report_priority_id?.toString() ?? '',
+        unplanned_report_category_id: report?.unplanned_report_category_id?.toString() ?? '',
+        department_id: report?.department_id?.toString() ?? '',
+        work_center_id: report?.work_center_id?.toString() ?? '',
+        machine_id: report?.machine_id?.toString() ?? '',
+        equipment_id: report?.equipment_id?.toString() ?? '',
+        functional_location_id: report?.functional_location_id?.toString() ?? '',
+        unplanned_report_section_id: report?.unplanned_report_section_id?.toString() ?? '',
+        unplanned_report_failure_cause_id: report?.unplanned_report_failure_cause_id?.toString() ?? '',
+        unplanned_report_equipment_type_id: report?.unplanned_report_equipment_type_id?.toString() ?? '',
+        breakdown_started_at: toDatetimeLocal(report?.breakdown?.breakdown_started_at),
+        repair_started_at: toDatetimeLocal(report?.breakdown?.repair_started_at),
+        restored_at: toDatetimeLocal(report?.breakdown?.restored_at),
     });
 
     useEffect(() => {
         if (open) {
             setData({
-                title: report.title,
-                description: report.description ?? '',
-                unplanned_report_category_id: report.unplanned_report_category_id?.toString() ?? '',
-                unplanned_report_priority_id: report.unplanned_report_priority_id?.toString() ?? '',
-                unplanned_report_section_id: report.unplanned_report_section_id?.toString() ?? '',
-                unplanned_report_failure_cause_id: report.unplanned_report_failure_cause_id?.toString() ?? '',
-                unplanned_report_equipment_type_id: report.unplanned_report_equipment_type_id?.toString() ?? '',
-                department_id: report.department_id?.toString() ?? '',
-                work_center_id: report.work_center_id?.toString() ?? '',
-                equipment_id: report.equipment_id?.toString() ?? '',
-                functional_location_id: report.functional_location_id?.toString() ?? '',
+                title: report?.title,
+                description: report?.description ?? '',
+                unplanned_report_category_id: report?.unplanned_report_category_id?.toString() ?? '',
+                unplanned_report_priority_id: report?.unplanned_report_priority_id?.toString() ?? '',
+                unplanned_report_section_id: report?.unplanned_report_section_id?.toString() ?? '',
+                unplanned_report_failure_cause_id: report?.unplanned_report_failure_cause_id?.toString() ?? '',
+                unplanned_report_equipment_type_id: report?.unplanned_report_equipment_type_id?.toString() ?? '',
+
+                machine_id: report?.machine_id?.toString() ?? '',
+
+                breakdown_started_at: toDatetimeLocal(report?.breakdown?.breakdown_started_at),
+                repair_started_at: toDatetimeLocal(report?.breakdown?.repair_started_at),
+                restored_at: toDatetimeLocal(report?.breakdown?.restored_at),
+
+                department_id: report?.department_id?.toString() ?? '',
+                work_center_id: report?.work_center_id?.toString() ?? '',
+                equipment_id: report?.equipment_id?.toString() ?? '',
+                functional_location_id: report?.functional_location_id?.toString() ?? '',
             });
         }
     }, [open, report, setData]);
+
+    useEffect(() => {
+        if (breakdown?.id.toString() == data.unplanned_report_category_id) {
+            setIsBreakdown(true);
+        } else {
+            setIsBreakdown(false);
+            setData('breakdown_started_at', '');
+            setData('repair_started_at', '');
+            setData('restored_at', '');
+        }
+    }, [breakdown?.id, data.unplanned_report_category_id, setData]);
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -100,7 +133,7 @@ export default function DialogEditUnplannedReport({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Edit Unplanned Report</DialogTitle>
                     <DialogDescription>Update the report information. Activity records are managed separately.</DialogDescription>
@@ -147,73 +180,152 @@ export default function DialogEditUnplannedReport({
                         <FieldError>{errors.description}</FieldError>
                     </Field>
 
-                    <div className="grid grid-cols-1 gap-2 space-y-4 sm:grid-cols-2 sm:space-y-0">
-                        <Field>
-                            <FieldLabel htmlFor="edit-category">
-                                Category
-                                <RequiredLabel />
-                            </FieldLabel>
+                    <Field>
+                        <FieldLabel htmlFor="edit-category">
+                            Category
+                            <RequiredLabel />
+                        </FieldLabel>
 
-                            <Select
-                                value={data.unplanned_report_category_id}
-                                onValueChange={(value) => setData('unplanned_report_category_id', value)}
-                                disabled={processing}
-                            >
-                                <SelectTrigger tabIndex={3} id="edit-category" className="truncate">
-                                    <SelectValue placeholder="Select a category" />
-                                </SelectTrigger>
+                        <Select
+                            value={data.unplanned_report_category_id}
+                            onValueChange={(value) => setData('unplanned_report_category_id', value)}
+                            disabled={processing}
+                        >
+                            <SelectTrigger tabIndex={3} id="edit-category" className="truncate">
+                                <SelectValue placeholder="Select a category" />
+                            </SelectTrigger>
 
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectLabel>Categories</SelectLabel>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Categories</SelectLabel>
 
-                                        {categories.map((category) => (
-                                            <SelectItem key={category.id} value={category.id.toString()}>
-                                                {category.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
+                                    {categories.map((category) => (
+                                        <SelectItem key={category.id} value={category.id.toString()}>
+                                            {category.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
 
-                            <FieldError>{errors.unplanned_report_category_id}</FieldError>
-                        </Field>
+                        <FieldError>{errors.unplanned_report_category_id}</FieldError>
+                    </Field>
 
-                        <Field>
-                            <FieldLabel htmlFor="edit-priority">
-                                Priority
-                                <RequiredLabel />
-                            </FieldLabel>
+                    {isBreakdown && (
+                        <Card className="bg-sidebar">
+                            <CardContent className="space-y-4 p-4">
+                                <Field>
+                                    <FieldLabel htmlFor="breakdown_started_at">
+                                        Breakdown Started At
+                                        <RequiredLabel />
+                                    </FieldLabel>
 
-                            <Select
-                                value={data.unplanned_report_priority_id}
-                                onValueChange={(value) => setData('unplanned_report_priority_id', value)}
-                                disabled={processing}
-                            >
-                                <SelectTrigger tabIndex={4} id="edit-priority" className="truncate">
-                                    <SelectValue placeholder="Select a priority" />
-                                </SelectTrigger>
+                                    <Input
+                                        tabIndex={4}
+                                        id="breakdown_started_at"
+                                        type="datetime-local"
+                                        value={data.breakdown_started_at}
+                                        onChange={(e) => setData('breakdown_started_at', e.target.value)}
+                                        disabled={processing}
+                                        className="bg-background"
+                                        aria-invalid={!!errors.breakdown_started_at}
+                                    />
 
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectLabel>Priorities</SelectLabel>
+                                    {errors.breakdown_started_at ? (
+                                        <FieldError>{errors.breakdown_started_at}</FieldError>
+                                    ) : (
+                                        <FieldDescription className="text-xs">
+                                            Catat tanggal dan waktu aktual saat mesin berhenti beroperasi.
+                                        </FieldDescription>
+                                    )}
+                                </Field>
 
-                                        {priorities.map((priority) => (
-                                            <SelectItem key={priority.id} value={priority.id.toString()}>
-                                                {priority.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
+                                <Field>
+                                    <FieldLabel htmlFor="repair_started_at">Repair Started At</FieldLabel>
 
-                            <FieldError>{errors.unplanned_report_priority_id}</FieldError>
-                        </Field>
-                    </div>
+                                    <Input
+                                        tabIndex={5}
+                                        id="repair_started_at"
+                                        type="datetime-local"
+                                        value={data.repair_started_at}
+                                        onChange={(e) => setData('repair_started_at', e.target.value)}
+                                        disabled={processing}
+                                        className="bg-background"
+                                        aria-invalid={!!errors.repair_started_at}
+                                    />
+
+                                    {errors.repair_started_at ? (
+                                        <FieldError>{errors.repair_started_at}</FieldError>
+                                    ) : (
+                                        <FieldDescription className="text-xs">
+                                            Catat tanggal dan waktu aktual saat pekerjaan perbaikan dimulai.
+                                        </FieldDescription>
+                                    )}
+                                </Field>
+
+                                <Field>
+                                    <FieldLabel htmlFor="restored_at">Restored At</FieldLabel>
+
+                                    <Input
+                                        tabIndex={6}
+                                        id="restored_at"
+                                        type="datetime-local"
+                                        value={data.restored_at}
+                                        onChange={(e) => setData('restored_at', e.target.value)}
+                                        disabled={processing}
+                                        className="bg-background"
+                                        aria-invalid={!!errors.restored_at}
+                                    />
+
+                                    {errors.restored_at ? (
+                                        <FieldError>{errors.restored_at}</FieldError>
+                                    ) : (
+                                        <FieldDescription className="text-xs">
+                                            Catat tanggal dan waktu aktual saat mesin mulai beroperasi.
+                                        </FieldDescription>
+                                    )}
+                                </Field>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    <Field>
+                        <FieldLabel htmlFor="edit-priority">
+                            Priority
+                            <RequiredLabel />
+                        </FieldLabel>
+
+                        <Select
+                            value={data.unplanned_report_priority_id}
+                            onValueChange={(value) => setData('unplanned_report_priority_id', value)}
+                            disabled={processing}
+                        >
+                            <SelectTrigger tabIndex={4} id="edit-priority" className="truncate">
+                                <SelectValue placeholder="Select a priority" />
+                            </SelectTrigger>
+
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Priorities</SelectLabel>
+
+                                    {priorities.map((priority) => (
+                                        <SelectItem key={priority.id} value={priority.id.toString()}>
+                                            {priority.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <FieldError>{errors.unplanned_report_priority_id}</FieldError>
+                    </Field>
 
                     <div className="grid grid-cols-1 space-y-4 sm:grid-cols-2 sm:gap-2 sm:space-y-0">
                         <Field>
-                            <FieldLabel htmlFor="unplanned_report_section_id">Section</FieldLabel>
+                            <FieldLabel htmlFor="unplanned_report_section_id">
+                                Section
+                                <RequiredLabel />
+                            </FieldLabel>
 
                             <Select
                                 disabled={processing}
@@ -241,7 +353,10 @@ export default function DialogEditUnplannedReport({
                         </Field>
 
                         <Field>
-                            <FieldLabel htmlFor="unplanned_report_failure_cause_id">Cause of Failure</FieldLabel>
+                            <FieldLabel htmlFor="unplanned_report_failure_cause_id">
+                                Cause of Failure
+                                {isBreakdown && <RequiredLabel />}
+                            </FieldLabel>
 
                             <Select
                                 disabled={processing}
@@ -270,7 +385,40 @@ export default function DialogEditUnplannedReport({
                     </div>
 
                     <Field>
-                        <FieldLabel htmlFor="unplanned_report_equipment_type_id">Equipment Type</FieldLabel>
+                        <FieldLabel htmlFor="machine_id">
+                            Machine
+                            <RequiredLabel />
+                        </FieldLabel>
+
+                        <Select disabled={processing} onValueChange={(value) => setData('machine_id', value)} value={data.machine_id}>
+                            <SelectTrigger tabIndex={7} id="machine_id" className="truncate">
+                                <SelectValue placeholder="Select a machine" />
+                            </SelectTrigger>
+
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel className="text-muted-foreground">Machine</SelectLabel>
+
+                                    {machines.map((machine) => (
+                                        <SelectItem key={machine.id} value={machine.id.toString()}>
+                                            {machine.code}
+                                            <Badge variant="secondary" className="text-muted-foreground">
+                                                {machine.name}
+                                            </Badge>
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <FieldError>{errors.machine_id}</FieldError>
+                    </Field>
+
+                    <Field>
+                        <FieldLabel htmlFor="unplanned_report_equipment_type_id">
+                            Equipment Type
+                            <RequiredLabel />
+                        </FieldLabel>
 
                         <Select
                             disabled={processing}
@@ -389,7 +537,15 @@ export default function DialogEditUnplannedReport({
                             processing={processing}
                             label="Save Changes"
                             disabled={
-                                processing || data.title.trim() === '' || !data.unplanned_report_category_id || !data.unplanned_report_priority_id
+                                processing ||
+                                data.title.trim() === '' ||
+                                !data.unplanned_report_category_id ||
+                                !data.unplanned_report_priority_id ||
+                                !data.unplanned_report_section_id ||
+                                !data.machine_id ||
+                                (!data.breakdown_started_at && isBreakdown) ||
+                                (!data.unplanned_report_failure_cause_id && isBreakdown) ||
+                                !data.unplanned_report_equipment_type_id
                             }
                             recentlySuccessful={recentlySuccessful}
                             successMessage="Unplanned report updated successfully."

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Request;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
@@ -29,6 +30,7 @@ class UnplannedReport extends Model
         'unplanned_report_section_id',
         'unplanned_report_failure_cause_id',
         'unplanned_report_equipment_type_id',
+        'machine_id',
         'reported_by',
         'reported_at',
         'completed_at',
@@ -36,7 +38,6 @@ class UnplannedReport extends Model
         'updated_at',
         'deleted_at',
     ];
-
 
     #[Scope]
     protected function scopeSearch(Builder $builder, Request $request): void
@@ -53,6 +54,9 @@ class UnplannedReport extends Model
 
         $status = $request->query('unplanned-report-status');
         $workCenterCode = $request->query('work-center');
+
+        $machine = $request->query('machine');
+
         $withTrashed = $request->boolean('withTrashed');
 
         if ($search) {
@@ -76,6 +80,14 @@ class UnplannedReport extends Model
                     (array) $shift,
                 );
             });
+        }
+
+        if ($machine && is_array($machine)) {
+            $builder->whereHas('machine', function ($query) use ($machine) {
+                $query->whereIn('code', $machine);
+            });
+        } elseif ($machine && is_string($machine)) {
+            $builder->whereRelation('machine', 'code', $machine);
         }
 
         if ($category && is_array($category)) {
@@ -180,6 +192,16 @@ class UnplannedReport extends Model
             })
                 ->orWhere('unplanned_reports.reported_by', $userId);
         });
+    }
+
+    public function breakdown(): HasOne
+    {
+        return $this->hasOne(UnplannedReportBreakdown::class);
+    }
+
+    public function machine(): BelongsTo
+    {
+        return $this->belongsTo(Machine::class);
     }
 
     public function category(): BelongsTo

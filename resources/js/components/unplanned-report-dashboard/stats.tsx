@@ -49,7 +49,7 @@ export default function DashboardStats({ stats }: DashboardStatsProps) {
                 const Icon = item.icon;
 
                 return (
-                    <Card className="flex h-full flex-col space-y-3 lg:space-y-5 xl:space-y-6">
+                    <Card className="bg-sidebar flex h-full flex-col space-y-3 lg:space-y-5 xl:space-y-6">
                         <CardHeader className="mb-2 flex flex-row items-center justify-between space-y-0 md:pb-2">
                             <CardTitle className="text-muted-foreground text-sm font-medium">{item.title}</CardTitle>
                             <Icon className={item.iconClass} />

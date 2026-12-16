@@ -2,10 +2,20 @@
 
 namespace App\Http\Requests\UnplannedReport;
 
+use App\Models\UnplannedReportCategory;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreUnplannedReportRequest extends FormRequest
 {
+    protected function isBreakdownCategory(): bool
+    {
+        return UnplannedReportCategory::query()
+            ->whereKey($this->input('unplanned_report_category_id'))
+            ->where('code', 'BREAKDOWN')
+            ->exists();
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -21,6 +31,8 @@ class StoreUnplannedReportRequest extends FormRequest
      */
     public function rules(): array
     {
+        $isBreakdown = $this->isBreakdownCategory();
+
         return [
             // Unplanned Report
             'title' => ['required', 'string', 'max:255'],
@@ -69,21 +81,28 @@ class StoreUnplannedReportRequest extends FormRequest
             ],
 
             'unplanned_report_section_id' => [
-                'nullable',
+                'required',
                 'integer',
                 'exists:unplanned_report_sections,id',
             ],
 
             'unplanned_report_failure_cause_id' => [
+                Rule::requiredIf($isBreakdown),
                 'nullable',
                 'integer',
                 'exists:unplanned_report_failure_causes,id',
             ],
 
             'unplanned_report_equipment_type_id' => [
-                'nullable',
+                'required',
                 'integer',
                 'exists:unplanned_report_equipment_types,id',
+            ],
+
+            'machine_id' => [
+                'required',
+                'integer',
+                'exists:machines,id',
             ],
 
             'shift_id' => [
@@ -134,6 +153,36 @@ class StoreUnplannedReportRequest extends FormRequest
                 'image',
                 'mimes:jpg,jpeg,png,webp',
                 'max:5120',
+            ],
+
+            // BREAKDOWN
+            'breakdown_started_at' => [
+                'bail',
+                Rule::requiredIf($isBreakdown),
+                Rule::prohibitedIf(!$isBreakdown),
+                'nullable',
+                'date',
+                'before_or_equal:now',
+            ],
+
+            'repair_started_at' => [
+                'bail',
+                Rule::prohibitedIf(!$isBreakdown),
+                'nullable',
+                'date',
+                'after_or_equal:breakdown_started_at',
+                'before_or_equal:now',
+                'required_with:restored_at',
+            ],
+
+            'restored_at' => [
+                'bail',
+                Rule::prohibitedIf(!$isBreakdown),
+                'nullable',
+                'date',
+                'after_or_equal:repair_started_at',
+                'after_or_equal:breakdown_started_at',
+                'before_or_equal:now',
             ],
         ];
     }
@@ -215,6 +264,11 @@ class StoreUnplannedReportRequest extends FormRequest
 
             'images' => 'images',
             'images.*' => 'image',
+
+            'unplanned_report_section_id' => 'section',
+            'unplanned_report_failure_cause_id' => 'failure cause',
+            'unplanned_report_equipment_type_id' => 'equipment type',
+            'machine_id' => 'machine',
         ];
     }
 }

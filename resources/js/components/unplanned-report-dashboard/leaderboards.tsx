@@ -81,7 +81,7 @@ function TechniciansRanking({ technicians }: { technicians: TechnicianPerformanc
 
                                         <TableCell className="text-center font-semibold tabular-nums">{technician.jobs_done}</TableCell>
 
-                                        <TableCell className="text-center font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                                        <TableCell className="text-center font-semibold text-lime-600 tabular-nums dark:text-lime-400">
                                             {technician.completed}
                                         </TableCell>
 
@@ -93,7 +93,7 @@ function TechniciansRanking({ technicians }: { technicians: TechnicianPerformanc
                                             <div className="flex min-w-42.5 items-center gap-3">
                                                 <Progress value={(technician.performance_score / maxScore) * 100} className="h-2 flex-1" />
 
-                                                <span className="min-w-16.25 text-right text-sm font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                                                <span className="min-w-16.25 text-right text-sm font-semibold text-lime-600 tabular-nums dark:text-lime-400">
                                                     {technician.performance_score} pts
                                                 </span>
                                             </div>

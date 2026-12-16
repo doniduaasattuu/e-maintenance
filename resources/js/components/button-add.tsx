@@ -8,13 +8,14 @@ interface ButtonAddProps {
     label?: string;
     variant?: 'default' | 'link' | 'destructive' | 'outline' | 'secondary' | 'ghost' | null | undefined;
     tabIndex?: number;
+    className?: string;
 }
 
-export default function ButtonAdd({ route, label, variant, tabIndex }: ButtonAddProps) {
+export default function ButtonAdd({ route, label, variant, tabIndex, className }: ButtonAddProps) {
     const isMobile = useIsMobile();
 
     return (
-        <Button tabIndex={tabIndex} onClick={() => router.get(route)} size={'sm'} variant={variant ?? 'outline'} className="text-muted-foreground">
+        <Button tabIndex={tabIndex} onClick={() => router.get(route)} size={'sm'} variant={variant ?? 'outline'} className={className}>
             <Plus /> {isMobile ? null : label ? label : 'New'}
         </Button>
     );

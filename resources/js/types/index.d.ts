@@ -673,6 +673,7 @@ export interface UnplannedReport {
     department_id: number | null;
     work_center_id: number | null;
     equipment_id: number | null;
+    machine_id: number | null;
     functional_location_id: number | null;
     reported_by: number;
     reported_at: string;
@@ -692,6 +693,8 @@ export interface UnplannedReport {
     activities?: UnplannedReportActivity[] | [] | null;
     images?: UnplannedReportImage[] | null;
     statusHistories?: UnplannedReportStatusHistory[] | null;
+    breakdown?: UnplannedReportBreakdown | null;
+    machine?: Machine | null;
 
     section?: UnplannedReportSection | null;
     failureCause?: UnplannedReportFailureCause | null;
@@ -830,4 +833,34 @@ export interface UnplannedReportEquipmentType {
     name: string;
     created_at: string;
     updated_at: string;
+}
+
+export interface Machine {
+    id: number;
+    code: string;
+    name: string;
+    created_at: string;
+    updated_at: string;
+
+    unplannedReports?: UnplannedReport[] | null;
+}
+
+export interface UnplannedReportBreakdown {
+    id: number;
+    unplanned_report_id: number;
+
+    breakdown_started_at: string;
+    repair_started_at: string | null;
+    restored_at: string | null;
+
+    breakdown_time_minutes: number | null;
+    waiting_time_minutes: number | null;
+    repair_duration_minutes: number | null;
+
+    remarks: string | null;
+
+    created_at: string;
+    updated_at: string;
+
+    unplannedReport?: UnplannedReport;
 }

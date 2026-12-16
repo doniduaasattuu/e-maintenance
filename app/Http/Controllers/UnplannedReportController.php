@@ -8,6 +8,7 @@ use App\Http\Requests\UnplannedReport\UpdateUnplannedReportRequest;
 use App\Http\Requests\UnplannedReportActivity\StoreUnplannedReportActivityRequest;
 use App\Http\Requests\UnplannedReportActivity\UpdateUnplannedReportActivityRequest;
 use App\Http\Resources\DepartmentResource;
+use App\Http\Resources\MachineResource;
 use App\Http\Resources\ShiftResource;
 use App\Http\Resources\UnplannedReportCategoryResource;
 use App\Http\Resources\UnplannedReportEquipmentTypeResource;
@@ -19,6 +20,7 @@ use App\Http\Resources\UnplannedReportStatusResource;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\WorkCenterResource;
 use App\Models\Department;
+use App\Models\Machine;
 use App\Models\Shift;
 use App\Models\UnplannedReport;
 use App\Models\UnplannedReportActivity;
@@ -101,6 +103,7 @@ class UnplannedReportController extends Controller
                 'sections' => UnplannedReportSectionResource::collection(UnplannedReportSection::all()),
                 'causes' => UnplannedReportFailureCauseResource::collection(UnplannedReportFailureCause::all()),
                 'equipmentTypes' => UnplannedReportEquipmentTypeResource::collection(UnplannedReportEquipmentType::all()),
+                'machines' => MachineResource::collection(Machine::all()),
             ],
 
             'dashboard' => [
@@ -136,6 +139,7 @@ class UnplannedReportController extends Controller
                 'sections' => UnplannedReportSectionResource::collection(UnplannedReportSection::all()),
                 'causes' => UnplannedReportFailureCauseResource::collection(UnplannedReportFailureCause::all()),
                 'equipmentTypes' => UnplannedReportEquipmentTypeResource::collection(UnplannedReportEquipmentType::all()),
+                'machines' => MachineResource::collection(Machine::all()),
             ],
         ]);
     }
@@ -199,6 +203,9 @@ class UnplannedReportController extends Controller
             'section',
             'failureCause',
             'equipmentType',
+
+            'breakdown',
+            'machine',
         ]);
 
         return Inertia::render('unplanned-report/show', [
@@ -214,6 +221,7 @@ class UnplannedReportController extends Controller
                 'sections' => UnplannedReportSectionResource::collection(UnplannedReportSection::all()),
                 'causes' => UnplannedReportFailureCauseResource::collection(UnplannedReportFailureCause::all()),
                 'equipmentTypes' => UnplannedReportEquipmentTypeResource::collection(UnplannedReportEquipmentType::all()),
+                'machines' => MachineResource::collection(Machine::all()),
             ],
         ]);
     }

@@ -101,12 +101,6 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
                             <p className="text-sm font-medium">{unplannedReport.functionalLocation?.code ?? 'N/A'}</p>
                         </div>
 
-                        {/* Section */}
-                        <div className="space-y-2">
-                            <p className="text-muted-foreground text-xs">Section</p>
-                            <p className="text-sm font-medium">{unplannedReport.section?.name ?? 'N/A'}</p>
-                        </div>
-
                         {/* Cause of Failure */}
                         <div className="space-y-2">
                             <p className="text-muted-foreground text-xs">Cause of Failure</p>
@@ -117,6 +111,15 @@ export default function UnplannedReportInformation({ unplannedReport, referenceD
                         <div className="space-y-2">
                             <p className="text-muted-foreground text-xs">Equipment Type</p>
                             <p className="text-sm font-medium">{unplannedReport.equipmentType?.name ?? 'N/A'}</p>
+                        </div>
+
+                        {/* Section */}
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-xs">Section</p>
+                            <p className="text-sm font-medium">
+                                {unplannedReport.section?.name ?? 'N/A'}
+                                {unplannedReport?.machine?.name && ` - ${unplannedReport?.machine?.code}`}
+                            </p>
                         </div>
 
                         {/* Reporter */}

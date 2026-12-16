@@ -45,6 +45,7 @@ class DatabaseSeeder extends Seeder
             UnplannedReportSectionSeeder::class,
             UnplannedReportFailureCauseSeeder::class,
             UnplannedReportEquipmentTypeSeeder::class,
+            MachineSeeder::class,
             UnplannedReportSeeder::class,
             UnplannedReportActivitySeeder::class,
         ]);

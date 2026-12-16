@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Shift;
 use App\Models\UnplannedReport;
 use App\Models\UnplannedReportActivity;
+use App\Models\UnplannedReportCategory;
 use App\Models\UnplannedReportImage;
 use App\Models\UnplannedReportStatus;
 use App\Models\UnplannedReportStatusHistory;
@@ -56,6 +57,11 @@ class UnplannedReportService
             | 1. Create Unplanned Report
             |--------------------------------------------------------------------------
             */
+                $isBreakdown = UnplannedReportCategory::query()
+                    ->whereKey($data['unplanned_report_category_id'])
+                    ->where('code', 'BREAKDOWN')
+                    ->exists();
+
                 $status = UnplannedReportStatus::where(
                     'code',
                     $data['mark_as_completed'] ? 'COMPLETED' : 'IN_PROGRESS',
@@ -75,12 +81,21 @@ class UnplannedReportService
                     'unplanned_report_section_id' => $data['unplanned_report_section_id'],
                     'unplanned_report_failure_cause_id' => $data['unplanned_report_failure_cause_id'],
                     'unplanned_report_equipment_type_id' => $data['unplanned_report_equipment_type_id'],
+                    'machine_id' => $data['machine_id'],
                     'reported_by' => $actorId,
                     'reported_at' => $now,
                     'completed_at' => $data['mark_as_completed']
                         ? $now
                         : null,
                 ]);
+
+                if ($isBreakdown) {
+                    $unplannedReport->breakdown()->create([
+                        'breakdown_started_at' => $data['breakdown_started_at'],
+                        'repair_started_at' => $data['repair_started_at'],
+                        'restored_at' => $data['restored_at'],
+                    ]);
+                }
 
                 /*
             |--------------------------------------------------------------------------
@@ -179,45 +194,70 @@ class UnplannedReportService
         }
     }
 
+
     public function update(
         UnplannedReport $unplannedReport,
         array $data,
     ): UnplannedReport {
-        $allowedFields = [
-            'title',
-            'description',
-            'unplanned_report_category_id',
-            'unplanned_report_priority_id',
-            'department_id',
-            'work_center_id',
-            'equipment_id',
-            'functional_location_id',
-            'unplanned_report_section_id',
-            'unplanned_report_failure_cause_id',
-            'unplanned_report_equipment_type_id',
-        ];
+        return DB::transaction(function () use ($unplannedReport, $data) {
+            $isBreakdown = UnplannedReportCategory::query()
+                ->whereKey($data['unplanned_report_category_id'])
+                ->where('code', 'BREAKDOWN')
+                ->exists();
 
-        $unplannedReport->update(
-            Arr::only($data, $allowedFields),
-        );
+            $allowedFields = [
+                'title',
+                'description',
+                'unplanned_report_category_id',
+                'unplanned_report_priority_id',
+                'department_id',
+                'work_center_id',
+                'equipment_id',
+                'functional_location_id',
+                'unplanned_report_section_id',
+                'unplanned_report_failure_cause_id',
+                'unplanned_report_equipment_type_id',
+                'machine_id',
+            ];
 
-        return $unplannedReport->refresh()->load([
-            'category',
-            'status',
-            'priority',
-            'department',
-            'workCenter',
-            'equipment',
-            'functionalLocation',
-            'reporter',
-            'activities.shift',
-            'activities.recorder',
-            'activities.technicians',
-            'activities.images',
-            'statusHistories.fromStatus',
-            'statusHistories.toStatus',
-            'statusHistories.editor',
-        ]);
+            $unplannedReport->update(
+                Arr::only($data, $allowedFields),
+            );
+
+            if ($isBreakdown) {
+                $unplannedReport->breakdown()->updateOrCreate(
+                    [
+                        'unplanned_report_id' => $unplannedReport->id,
+                    ],
+                    [
+                        'breakdown_started_at' => $data['breakdown_started_at'],
+                        'repair_started_at' => $data['repair_started_at'] ?? null,
+                        'restored_at' => $data['restored_at'] ?? null,
+                    ],
+                );
+            } else {
+                $unplannedReport->breakdown()->delete();
+            }
+
+            return $unplannedReport->refresh()->load([
+                'category',
+                'status',
+                'priority',
+                'department',
+                'workCenter',
+                'equipment',
+                'functionalLocation',
+                'reporter',
+                'breakdown',
+                'activities.shift',
+                'activities.recorder',
+                'activities.technicians',
+                'activities.images',
+                'statusHistories.fromStatus',
+                'statusHistories.toStatus',
+                'statusHistories.editor',
+            ]);
+        });
     }
 
     public function delete(UnplannedReport $unplannedReport): bool
@@ -870,7 +910,6 @@ class UnplannedReportService
     | Filtered Reports
     |--------------------------------------------------------------------------
     */
-
         $filteredReports = (clone $query)
             ->reorder()
             ->leftJoin(

@@ -22,6 +22,8 @@ const breadcrumbs = [
 ];
 
 export default function Show({ unplannedReport, referenceData }: UnplannedReportDetailProps) {
+    console.log(JSON.stringify(unplannedReport?.data?.breakdown));
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={unplannedReport.data.report_no} />

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { UnplannedReportCreateProps } from '@/pages/unplanned-report/create';
 import { UnplannedReport } from '@/types';
 import { ArrowLeft } from 'lucide-react';
+import { BreakdownTimeline } from './breakdown-timeline';
 import UnplannedReportActivities from './unplanned-report-activities';
 import UnplannedReportInformation from './unplanned-report-information';
 import UnplannedReportStatus from './unplanned-report-status';
@@ -14,7 +15,7 @@ interface UnplannedReportDetailProps extends UnplannedReportCreateProps {
 export function getStatusClass(code?: string): string {
     switch (code) {
         case 'COMPLETED':
-            return 'border-transparent bg-emerald-600 text-white';
+            return 'border-transparent bg-lime-600 text-white';
 
         case 'IN_PROGRESS':
             return 'border-transparent bg-blue-600 text-white';
@@ -57,7 +58,8 @@ export default function UnplannedReportDetail({ unplannedReport, referenceData }
                     <UnplannedReportActivities referenceData={referenceData} unplannedReport={unplannedReport} />
                 </div>
 
-                <div className="col-span-1 xl:col-span-2">
+                <div className="col-span-1 space-y-4 xl:col-span-2">
+                    {unplannedReport?.breakdown && <BreakdownTimeline breakdown={unplannedReport?.breakdown} />}
                     <UnplannedReportStatus unplannedReport={unplannedReport} />
                 </div>
             </div>

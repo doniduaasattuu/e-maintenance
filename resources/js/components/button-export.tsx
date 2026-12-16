@@ -1,5 +1,4 @@
 import { useIsMobile } from '@/hooks/use-mobile';
-import { cn } from '@/lib/utils';
 import { Sheet } from 'lucide-react';
 import { Button } from './ui/button';
 
@@ -23,7 +22,7 @@ export default function ButtonExport({ label, title, variant, tabIndex, size, on
             size={size ?? 'sm'}
             variant={variant ?? 'outline'}
             tabIndex={tabIndex}
-            className={cn('text-muted-foreground', className)}
+            className={className}
         >
             <Sheet />
             {!isMobile && (label ?? 'Export')}

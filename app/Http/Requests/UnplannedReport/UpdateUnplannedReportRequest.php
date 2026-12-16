@@ -2,10 +2,20 @@
 
 namespace App\Http\Requests\UnplannedReport;
 
+use App\Models\UnplannedReportCategory;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateUnplannedReportRequest extends FormRequest
 {
+    protected function isBreakdownCategory(): bool
+    {
+        return UnplannedReportCategory::query()
+            ->whereKey($this->input('unplanned_report_category_id'))
+            ->where('code', 'BREAKDOWN')
+            ->exists();
+    }
+
     public function authorize(): bool
     {
         return $this->user()->can('update_unplannedreport');
@@ -13,6 +23,8 @@ class UpdateUnplannedReportRequest extends FormRequest
 
     public function rules(): array
     {
+        $isBreakdown = $this->isBreakdownCategory();
+
         return [
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -54,21 +66,58 @@ class UpdateUnplannedReportRequest extends FormRequest
             ],
 
             'unplanned_report_section_id' => [
-                'nullable',
+                'required',
                 'integer',
                 'exists:unplanned_report_sections,id',
             ],
 
             'unplanned_report_failure_cause_id' => [
+                Rule::requiredIf($isBreakdown),
                 'nullable',
                 'integer',
                 'exists:unplanned_report_failure_causes,id',
             ],
 
             'unplanned_report_equipment_type_id' => [
-                'nullable',
+                'required',
                 'integer',
                 'exists:unplanned_report_equipment_types,id',
+            ],
+
+            'machine_id' => [
+                'required',
+                'integer',
+                'exists:machines,id',
+            ],
+
+            // BREAKDOWN
+            'breakdown_started_at' => [
+                'bail',
+                Rule::requiredIf($isBreakdown),
+                Rule::prohibitedIf(!$isBreakdown),
+                'nullable',
+                'date',
+                'before_or_equal:now',
+            ],
+
+            'repair_started_at' => [
+                'bail',
+                Rule::prohibitedIf(!$isBreakdown),
+                'nullable',
+                'date',
+                'after_or_equal:breakdown_started_at',
+                'before_or_equal:now',
+                'required_with:restored_at',
+            ],
+
+            'restored_at' => [
+                'bail',
+                Rule::prohibitedIf(!$isBreakdown),
+                'nullable',
+                'date',
+                'after_or_equal:repair_started_at',
+                'after_or_equal:breakdown_started_at',
+                'before_or_equal:now',
             ],
         ];
     }
@@ -115,6 +164,10 @@ class UpdateUnplannedReportRequest extends FormRequest
             'work_center_id' => 'work center',
             'equipment_id' => 'equipment',
             'functional_location_id' => 'functional location',
+            'unplanned_report_section_id' => 'section',
+            'unplanned_report_failure_cause_id' => 'failure cause',
+            'unplanned_report_equipment_type_id' => 'equipment type',
+            'machine_id' => 'machine',
         ];
     }
 }

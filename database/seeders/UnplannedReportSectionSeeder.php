@@ -25,6 +25,8 @@ class UnplannedReportSectionSeeder extends Seeder
             ['code' => 'POPE_REEL', 'name' => 'Pope Reel'],
             ['code' => 'REWINDER', 'name' => 'Rewinder'],
             ['code' => 'UTILITY', 'name' => 'Utility'],
+            ['code' => 'CHEMICAL', 'name' => 'Chemical'],
+            ['code' => 'OTHER', 'name' => 'Other'],
         ];
 
         $data = array_map(fn($section) => [
