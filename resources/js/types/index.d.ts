@@ -850,12 +850,16 @@ export interface UnplannedReportBreakdown {
     unplanned_report_id: number;
 
     breakdown_started_at: string;
-    repair_started_at: string | null;
-    restored_at: string | null;
+    work_started_at: string | null;
+    work_completed_at: string | null;
+    machine_started_at: string | null;
+    returned_to_service_at: string | null;
 
     breakdown_time_minutes: number | null;
     waiting_time_minutes: number | null;
     repair_duration_minutes: number | null;
+    startup_waiting_time_minutes: number | null;
+    recovery_time_minutes: number | null;
 
     remarks: string | null;
 

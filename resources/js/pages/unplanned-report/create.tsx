@@ -104,8 +104,11 @@ export default function Create({ referenceData }: UnplannedReportCreateProps) {
         technician_ids: [String(user.id)],
         images: [],
         breakdown_started_at: '',
-        repair_started_at: '',
-        restored_at: '',
+        work_started_at: '',
+        work_completed_at: '',
+        machine_started_at: '',
+        returned_to_service_at: '',
+        remarks: '',
         machine_id: '',
     });
 

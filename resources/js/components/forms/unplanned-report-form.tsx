@@ -54,8 +54,11 @@ export type UnplannedReportFormData = {
     machine_id?: string | undefined;
 
     breakdown_started_at: string | undefined;
-    repair_started_at: string | undefined;
-    restored_at: string | undefined;
+    work_started_at: string | undefined;
+    work_completed_at: string | undefined;
+    machine_started_at: string | undefined;
+    returned_to_service_at: string | undefined;
+    remarks: string | undefined;
 };
 
 export default function UnplannedReportForm({
@@ -102,6 +105,11 @@ export default function UnplannedReportForm({
         } else {
             setIsBreakdown(false);
             setData('breakdown_started_at', undefined);
+            setData('work_started_at', undefined);
+            setData('work_completed_at', undefined);
+            setData('machine_started_at', undefined);
+            setData('returned_to_service_at', undefined);
+            setData('remarks', undefined);
         }
     }, [breakdown?.id, data.unplanned_report_category_id, setData]);
 
@@ -207,56 +215,110 @@ export default function UnplannedReportForm({
                                     {errors.breakdown_started_at ? (
                                         <FieldError>{errors.breakdown_started_at}</FieldError>
                                     ) : (
-                                        <FieldDescription className="text-xs">
-                                            Catat tanggal dan waktu aktual saat mesin berhenti beroperasi.
-                                        </FieldDescription>
+                                        <FieldDescription className="text-xs">Waktu aktual saat mesin berhenti beroperasi.</FieldDescription>
                                     )}
                                 </Field>
 
-                                <Field>
-                                    <FieldLabel htmlFor="repair_started_at">Repair Started At</FieldLabel>
+                                <div className="grid grid-cols-1 space-y-4 sm:grid-cols-2 sm:gap-2 sm:space-y-0">
+                                    <Field>
+                                        <FieldLabel htmlFor="work_started_at">Work Started At</FieldLabel>
 
-                                    <Input
-                                        tabIndex={5}
-                                        id="repair_started_at"
-                                        type="datetime-local"
-                                        value={data.repair_started_at}
-                                        onChange={(e) => setData('repair_started_at', e.target.value)}
+                                        <Input
+                                            tabIndex={5}
+                                            id="work_started_at"
+                                            type="datetime-local"
+                                            value={data.work_started_at}
+                                            onChange={(e) => setData('work_started_at', e.target.value)}
+                                            disabled={processing}
+                                            className="bg-background"
+                                            aria-invalid={!!errors.work_started_at}
+                                        />
+
+                                        {errors.work_started_at ? (
+                                            <FieldError>{errors.work_started_at}</FieldError>
+                                        ) : (
+                                            <FieldDescription className="text-xs">Waktu aktual saat perbaikan dimulai.</FieldDescription>
+                                        )}
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel htmlFor="work_completed_at">Work Completed At</FieldLabel>
+
+                                        <Input
+                                            tabIndex={6}
+                                            id="work_completed_at"
+                                            type="datetime-local"
+                                            value={data.work_completed_at}
+                                            onChange={(e) => setData('work_completed_at', e.target.value)}
+                                            disabled={processing}
+                                            className="bg-background"
+                                            aria-invalid={!!errors.work_completed_at}
+                                        />
+
+                                        {errors.work_completed_at ? (
+                                            <FieldError>{errors.work_completed_at}</FieldError>
+                                        ) : (
+                                            <FieldDescription className="text-xs">Waktu aktual saat perbaikan selesai.</FieldDescription>
+                                        )}
+                                    </Field>
+                                </div>
+
+                                <div className="grid grid-cols-1 space-y-4 sm:grid-cols-2 sm:gap-2 sm:space-y-0">
+                                    <Field>
+                                        <FieldLabel htmlFor="machine_started_at">Machine Started At</FieldLabel>
+
+                                        <Input
+                                            tabIndex={7}
+                                            id="machine_started_at"
+                                            type="datetime-local"
+                                            value={data.machine_started_at}
+                                            onChange={(e) => setData('machine_started_at', e.target.value)}
+                                            disabled={processing}
+                                            className="bg-background"
+                                            aria-invalid={!!errors.machine_started_at}
+                                        />
+
+                                        {errors.machine_started_at ? (
+                                            <FieldError>{errors.machine_started_at}</FieldError>
+                                        ) : (
+                                            <FieldDescription className="text-xs">Waktu aktual saat mesin mulai dijalankan.</FieldDescription>
+                                        )}
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel htmlFor="returned_to_service_at">Normal Operation At</FieldLabel>
+
+                                        <Input
+                                            tabIndex={8}
+                                            id="returned_to_service_at"
+                                            type="datetime-local"
+                                            value={data.returned_to_service_at}
+                                            onChange={(e) => setData('returned_to_service_at', e.target.value)}
+                                            disabled={processing}
+                                            className="bg-background"
+                                            aria-invalid={!!errors.returned_to_service_at}
+                                        />
+
+                                        {errors.returned_to_service_at ? (
+                                            <FieldError>{errors.returned_to_service_at}</FieldError>
+                                        ) : (
+                                            <FieldDescription className="text-xs">Waktu aktual saat mesin mulai beroperasi.</FieldDescription>
+                                        )}
+                                    </Field>
+                                </div>
+
+                                <Field>
+                                    <FieldLabel htmlFor="remarks">Breakdown Remarks</FieldLabel>
+
+                                    <Textarea
+                                        tabIndex={9}
+                                        id="remarks"
+                                        value={data.remarks}
+                                        onChange={(e) => setData('remarks', e.target.value)}
+                                        placeholder="Additional information about the breakdown work..."
                                         disabled={processing}
-                                        className="bg-background"
-                                        aria-invalid={!!errors.repair_started_at}
+                                        rows={3}
                                     />
 
-                                    {errors.repair_started_at ? (
-                                        <FieldError>{errors.repair_started_at}</FieldError>
-                                    ) : (
-                                        <FieldDescription className="text-xs">
-                                            Catat tanggal dan waktu aktual saat pekerjaan perbaikan dimulai.
-                                        </FieldDescription>
-                                    )}
-                                </Field>
-
-                                <Field>
-                                    <FieldLabel htmlFor="restored_at">Restored At</FieldLabel>
-
-                                    <Input
-                                        tabIndex={6}
-                                        id="restored_at"
-                                        type="datetime-local"
-                                        value={data.restored_at}
-                                        onChange={(e) => setData('restored_at', e.target.value)}
-                                        disabled={processing}
-                                        className="bg-background"
-                                        aria-invalid={!!errors.restored_at}
-                                    />
-
-                                    {errors.restored_at ? (
-                                        <FieldError>{errors.restored_at}</FieldError>
-                                    ) : (
-                                        <FieldDescription className="text-xs">
-                                            Catat tanggal dan waktu aktual saat mesin mulai beroperasi.
-                                        </FieldDescription>
-                                    )}
+                                    <FieldError>{errors.remarks}</FieldError>
                                 </Field>
                             </CardContent>
                         </Card>
@@ -269,7 +331,7 @@ export default function UnplannedReportForm({
                         </FieldLabel>
 
                         <Select disabled={processing} onValueChange={(value) => setData('machine_id', value)} value={data.machine_id}>
-                            <SelectTrigger tabIndex={7} id="machine_id" className="truncate">
+                            <SelectTrigger tabIndex={10} id="machine_id" className="truncate">
                                 <SelectValue placeholder="Select a machine" />
                             </SelectTrigger>
 
@@ -304,7 +366,7 @@ export default function UnplannedReportForm({
                                 onValueChange={(value) => setData('unplanned_report_section_id', value)}
                                 value={data.unplanned_report_section_id}
                             >
-                                <SelectTrigger tabIndex={8} id="unplanned_report_section_id" className="truncate">
+                                <SelectTrigger tabIndex={11} id="unplanned_report_section_id" className="truncate">
                                     <SelectValue placeholder="Select section" />
                                 </SelectTrigger>
 
@@ -335,7 +397,7 @@ export default function UnplannedReportForm({
                                 onValueChange={(value) => setData('unplanned_report_failure_cause_id', value)}
                                 value={data.unplanned_report_failure_cause_id}
                             >
-                                <SelectTrigger tabIndex={9} id="unplanned_report_failure_cause_id" className="truncate">
+                                <SelectTrigger tabIndex={12} id="unplanned_report_failure_cause_id" className="truncate">
                                     <SelectValue placeholder="Select failure cause" />
                                 </SelectTrigger>
 
@@ -367,7 +429,7 @@ export default function UnplannedReportForm({
                             onValueChange={(value) => setData('unplanned_report_equipment_type_id', value)}
                             value={data.unplanned_report_equipment_type_id}
                         >
-                            <SelectTrigger tabIndex={10} id="unplanned_report_equipment_type_id" className="truncate">
+                            <SelectTrigger tabIndex={13} id="unplanned_report_equipment_type_id" className="truncate">
                                 <SelectValue placeholder="Select equipment type" />
                             </SelectTrigger>
 
@@ -398,7 +460,7 @@ export default function UnplannedReportForm({
                             onValueChange={(value) => setData('unplanned_report_priority_id', value)}
                             value={data.unplanned_report_priority_id}
                         >
-                            <SelectTrigger tabIndex={11} id="unplanned_report_priority_id" className="w-full">
+                            <SelectTrigger tabIndex={14} id="unplanned_report_priority_id" className="w-full">
                                 <SelectValue placeholder="Select a priority" />
                             </SelectTrigger>
 
@@ -440,7 +502,7 @@ export default function UnplannedReportForm({
                             <FieldLabel htmlFor="department_id">Department</FieldLabel>
 
                             <Select disabled={processing} onValueChange={(value) => setData('department_id', value)} value={data.department_id}>
-                                <SelectTrigger tabIndex={12} id="department_id" className="truncate">
+                                <SelectTrigger tabIndex={15} id="department_id" className="truncate">
                                     <SelectValue placeholder="Select department" />
                                 </SelectTrigger>
 
@@ -464,7 +526,7 @@ export default function UnplannedReportForm({
                             <FieldLabel htmlFor="work_center_id">Work Center</FieldLabel>
 
                             <Select disabled={processing} onValueChange={(value) => setData('work_center_id', value)} value={data.work_center_id}>
-                                <SelectTrigger tabIndex={13} id="work_center_id" className="truncate">
+                                <SelectTrigger tabIndex={16} id="work_center_id" className="truncate">
                                     <SelectValue placeholder="Select work center" />
                                 </SelectTrigger>
 
@@ -492,7 +554,7 @@ export default function UnplannedReportForm({
                                 value={data.functional_location_id ?? ''}
                                 processing={processing}
                                 recentlySuccessful={recentlySuccessful}
-                                tabIndex={14}
+                                tabIndex={17}
                                 id="functional_location_id"
                                 currentValue={functionalLocation}
                                 onChange={(val) => setData('functional_location_id', val ? val.toString() : '')}
@@ -507,7 +569,7 @@ export default function UnplannedReportForm({
                                 value={data.equipment_id ?? ''}
                                 processing={processing}
                                 recentlySuccessful={recentlySuccessful}
-                                tabIndex={15}
+                                tabIndex={18}
                                 id="equipment_id"
                                 currentValue={equipment}
                                 onChange={(val) => setData('equipment_id', val ? val.toString() : '')}
@@ -520,7 +582,7 @@ export default function UnplannedReportForm({
                     <FieldLabel>
                         <Field orientation="horizontal">
                             <Checkbox
-                                tabIndex={16}
+                                tabIndex={19}
                                 id="mark_as_completed"
                                 checked={data.mark_as_completed}
                                 onCheckedChange={(checked) => setData('mark_as_completed', checked === true)}
@@ -555,7 +617,7 @@ export default function UnplannedReportForm({
                         referenceData={referenceData}
                         setData={setData}
                         submit={submit}
-                        firstIndex={17}
+                        firstIndex={20}
                     />
 
                     {/* Submit */}
@@ -578,7 +640,7 @@ export default function UnplannedReportForm({
                                 (!data.unplanned_report_failure_cause_id && isBreakdown) ||
                                 data.technician_ids.length === 0
                             }
-                            tabIndex={24}
+                            tabIndex={27}
                             recentlySuccessful={recentlySuccessful}
                             successMessage={successMessage}
                         />

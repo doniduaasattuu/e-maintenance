@@ -53,13 +53,16 @@ export default function UnplannedReportDetail({ unplannedReport, referenceData }
             </div>
 
             <div className="grid w-full grid-cols-1 gap-4 xl:grid-cols-5">
-                <div className="col-span-1 grid gap-4 xl:col-span-3">
+                {/* Main Content */}
+                <div className="grid gap-4 xl:col-span-3">
                     <UnplannedReportInformation referenceData={referenceData} unplannedReport={unplannedReport} />
+
                     <UnplannedReportActivities referenceData={referenceData} unplannedReport={unplannedReport} />
                 </div>
 
-                <div className="col-span-1 space-y-4 xl:col-span-2">
-                    {unplannedReport?.breakdown && <BreakdownTimeline breakdown={unplannedReport?.breakdown} />}
+                {/* Sidebar */}
+                <div className="space-y-4 xl:col-span-2">
+                    {unplannedReport?.breakdown && <BreakdownTimeline breakdown={unplannedReport.breakdown} />}
                     <UnplannedReportStatus unplannedReport={unplannedReport} />
                 </div>
             </div>

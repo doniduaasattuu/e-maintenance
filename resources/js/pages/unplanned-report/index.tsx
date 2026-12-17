@@ -52,15 +52,6 @@ interface UnplannedReportProps extends UnplannedReportCreateProps {
 }
 
 export default function UnplannedReportIndex({ unplannedReports, filters, referenceData, dashboard }: UnplannedReportProps) {
-    // const items = [
-    //     { label: 'Select a fruit', value: null },
-    //     { label: 'Apple', value: 'apple' },
-    //     { label: 'Banana', value: 'banana' },
-    //     { label: 'Blueberry', value: 'blueberry' },
-    //     { label: 'Grapes', value: 'grapes' },
-    //     { label: 'Pineapple', value: 'pineapple' },
-    // ];
-
     const { can } = usePermissions();
     const [openFilter, setOpenFilter] = useState<boolean>(false);
 

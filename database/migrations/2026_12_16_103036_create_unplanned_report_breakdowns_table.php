@@ -20,15 +20,17 @@ return new class extends Migration
                 ->restrictOnDelete();
 
             $table->timestamp('breakdown_started_at');
-            $table->timestamp('repair_started_at')->nullable();
-            $table->timestamp('restored_at')->nullable();
+            $table->timestamp('work_started_at')->nullable();
+            $table->timestamp('work_completed_at')->nullable();
+            $table->timestamp('machine_started_at')->nullable();
+            $table->timestamp('returned_to_service_at')->nullable();
 
             $table->text('remarks')->nullable();
 
             $table->timestamps();
 
             $table->index('breakdown_started_at');
-            $table->index('restored_at');
+            $table->index('returned_to_service_at');
         });
     }
 

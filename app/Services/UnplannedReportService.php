@@ -92,8 +92,11 @@ class UnplannedReportService
                 if ($isBreakdown) {
                     $unplannedReport->breakdown()->create([
                         'breakdown_started_at' => $data['breakdown_started_at'],
-                        'repair_started_at' => $data['repair_started_at'],
-                        'restored_at' => $data['restored_at'],
+                        'work_started_at' => $data['work_started_at'] ?? null,
+                        'work_completed_at' => $data['work_completed_at'] ?? null,
+                        'machine_started_at' => $data['machine_started_at'] ?? null,
+                        'returned_to_service_at' => $data['returned_to_service_at'] ?? null,
+                        'remarks' => $data['remarks'] ?? null,
                     ]);
                 }
 
@@ -231,8 +234,12 @@ class UnplannedReportService
                     ],
                     [
                         'breakdown_started_at' => $data['breakdown_started_at'],
+                        'work_started_at' => $data['work_started_at'] ?? null,
+                        'work_completed_at' => $data['work_completed_at'] ?? null,
                         'repair_started_at' => $data['repair_started_at'] ?? null,
-                        'restored_at' => $data['restored_at'] ?? null,
+                        'machine_started_at' => $data['machine_started_at'] ?? null,
+                        'returned_to_service_at' => $data['returned_to_service_at'] ?? null,
+                        'remarks' => $data['remarks'] ?? null,
                     ],
                 );
             } else {

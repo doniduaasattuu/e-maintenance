@@ -165,25 +165,51 @@ class StoreUnplannedReportRequest extends FormRequest
                 'before_or_equal:now',
             ],
 
-            'repair_started_at' => [
+            'work_started_at' => [
                 'bail',
                 Rule::prohibitedIf(!$isBreakdown),
                 'nullable',
                 'date',
                 'after_or_equal:breakdown_started_at',
                 'before_or_equal:now',
-                'required_with:restored_at',
+                'required_with:work_completed_at,machine_started_at,returned_to_service_at',
             ],
 
-            'restored_at' => [
+            'work_completed_at' => [
                 'bail',
                 Rule::prohibitedIf(!$isBreakdown),
                 'nullable',
                 'date',
-                'after_or_equal:repair_started_at',
                 'after_or_equal:breakdown_started_at',
+                'after_or_equal:work_started_at',
+                'before_or_equal:now',
+                'required_with:machine_started_at,returned_to_service_at',
+            ],
+
+            'machine_started_at' => [
+                'bail',
+                Rule::prohibitedIf(!$isBreakdown),
+                'nullable',
+                'date',
+                'after_or_equal:breakdown_started_at',
+                'after_or_equal:work_completed_at',
+                'before_or_equal:now',
+                'required_with:returned_to_service_at',
+            ],
+
+            'returned_to_service_at' => [
+                'bail',
+                Rule::prohibitedIf(!$isBreakdown),
+                'nullable',
+                'date',
+                'after_or_equal:breakdown_started_at',
+                'after_or_equal:work_started_at',
+                'after_or_equal:work_completed_at',
+                'after_or_equal:machine_started_at',
                 'before_or_equal:now',
             ],
+
+            'remarks' => ['nullable', 'string'],
         ];
     }
 

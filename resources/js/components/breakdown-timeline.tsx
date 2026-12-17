@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, ClockAlert, Wrench } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ClockAlert, PlayCircle, Wrench } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -41,27 +41,40 @@ const formatDuration = (minutes: number | null) => {
 };
 
 export function BreakdownTimeline({ breakdown }: BreakdownTimelineProps) {
-    const isRestored = !!breakdown.restored_at;
-    const isRepairStarted = !!breakdown.repair_started_at;
+    const isWorkStarted = !!breakdown.work_started_at;
+    const isWorkCompleted = !!breakdown.work_completed_at;
+    const isMachineStarted = !!breakdown.machine_started_at;
+    const isReturnedToService = !!breakdown.returned_to_service_at;
 
-    const status = isRestored
+    const status = isReturnedToService
         ? {
               label: 'Restored',
               variant: 'default' as const,
-              icon: CheckCircle2,
               className: 'bg-lime-600 text-white',
           }
-        : isRepairStarted
+        : isMachineStarted
           ? {
-                label: 'Repair in Progress',
+                label: 'Machine Startup',
                 variant: 'secondary' as const,
-                icon: Wrench,
+                className: '',
             }
-          : {
-                label: 'Awaiting Repair',
-                variant: 'destructive' as const,
-                icon: AlertCircle,
-            };
+          : isWorkCompleted
+            ? {
+                  label: 'Awaiting Machine Startup',
+                  variant: 'secondary' as const,
+                  className: '',
+              }
+            : isWorkStarted
+              ? {
+                    label: 'Repair in Progress',
+                    variant: 'secondary' as const,
+                    className: '',
+                }
+              : {
+                    label: 'Awaiting Repair',
+                    variant: 'destructive' as const,
+                    className: '',
+                };
 
     const timeline = [
         {
@@ -72,22 +85,34 @@ export function BreakdownTimeline({ breakdown }: BreakdownTimelineProps) {
             state: 'completed',
         },
         {
-            title: 'Repair Started',
-            description: 'Technician started the repair',
-            date: breakdown.repair_started_at,
+            title: 'Work Started',
+            description: 'Technician started troubleshooting and maintenance',
+            date: breakdown.work_started_at,
             icon: Wrench,
-            state: isRepairStarted ? 'completed' : 'pending',
+            state: isWorkStarted ? 'completed' : 'pending',
         },
         {
-            title: 'Restored',
-            description: 'Equipment returned to operation',
-            date: breakdown.restored_at,
+            title: 'Work Completed',
+            description: 'Maintenance work completed, ready for machine startup',
+            date: breakdown.work_completed_at,
             icon: CheckCircle2,
-            state: isRestored ? 'completed' : 'pending',
+            state: isWorkCompleted ? 'completed' : 'pending',
+        },
+        {
+            title: 'Machine Started',
+            description: 'Equipment started and entered the startup process',
+            date: breakdown.machine_started_at,
+            icon: PlayCircle,
+            state: isMachineStarted ? 'completed' : 'pending',
+        },
+        {
+            title: 'Returned to Service',
+            description: 'Equipment returned to its intended operational function',
+            date: breakdown.returned_to_service_at,
+            icon: CheckCircle2,
+            state: isReturnedToService ? 'completed' : 'pending',
         },
     ];
-
-    // const StatusIcon = status.icon;
 
     return (
         <Card>
@@ -98,7 +123,6 @@ export function BreakdownTimeline({ breakdown }: BreakdownTimelineProps) {
                 </div>
 
                 <Badge className={status.className} variant={status.variant}>
-                    {/* <StatusIcon className="mr-1 size-3.5" /> */}
                     {status.label}
                 </Badge>
             </CardHeader>

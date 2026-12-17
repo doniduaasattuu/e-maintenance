@@ -19,12 +19,16 @@ class UnplannedReportBreakdownResource extends JsonResource
             'unplanned_report_id' => $this->unplanned_report_id,
 
             'breakdown_started_at' => $this->breakdown_started_at,
-            'repair_started_at' => $this->repair_started_at,
-            'restored_at' => $this->restored_at,
+            'work_started_at' => $this->work_started_at,
+            'work_completed_at' => $this->work_completed_at,
+            'machine_started_at' => $this->machine_started_at,
+            'returned_to_service_at' => $this->returned_to_service_at,
 
             'breakdown_time_minutes' => $this->breakdown_time_minutes,
             'waiting_time_minutes' => $this->waiting_time_minutes,
             'repair_duration_minutes' => $this->repair_duration_minutes,
+            'startup_waiting_time_minutes' => $this->startup_waiting_time_minutes,
+            'recovery_time_minutes' => $this->recovery_time_minutes,
 
             'remarks' => $this->remarks,
 
