@@ -72,6 +72,12 @@ class UnplannedReportController extends Controller
     {
         Gate::authorize('viewAny', UnplannedReport::class);
 
+        $startDate = $request->date('start_date')
+            ?? now()->subYear()->startOfDay();
+
+        $endDate = $request->date('end_date')
+            ?? now()->endOfDay();
+
         $perPage = $this->getPerPage($request);
         $actor = $request->user();
 
@@ -114,6 +120,8 @@ class UnplannedReportController extends Controller
             'filters' => [
                 'query' => $request->query('query'),
                 'per_page' => (string) $perPage,
+                'start_date' => $startDate->toDateString(),
+                'end_date' => $endDate->toDateString(),
             ],
         ]);
     }

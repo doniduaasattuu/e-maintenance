@@ -22,8 +22,8 @@ export default function DashboardStats({ stats }: DashboardStatsProps) {
             value: stats.total_completed_jobs,
             description: 'Successfully completed reports',
             icon: CircleCheck,
-            iconClass: 'text-emerald-500',
-            iconBackground: 'bg-emerald-500/10',
+            iconClass: 'text-lime-500',
+            iconBackground: 'bg-lime-500/10',
         },
         {
             title: 'In Progress Jobs',

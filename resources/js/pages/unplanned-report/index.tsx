@@ -152,7 +152,7 @@ export default function UnplannedReportIndex({ unplannedReports, filters, refere
 
                             <FilterWithTrashed />
                         </Filter>
-                        <DateRangePopover />
+                        <DateRangePopover showPresets />
                     </div>
 
                     <ButtonGroup>
