@@ -19,6 +19,23 @@ class UnplannedReportFactory extends Factory
 {
     protected $model = UnplannedReport::class;
 
+    private function randomId(string $table, float $chance = 0.8): mixed
+    {
+        static $ids = [];
+
+        if (! array_key_exists($table, $ids)) {
+            $ids[$table] = \Illuminate\Support\Facades\DB::table($table)
+                ->pluck('id')
+                ->all();
+        }
+
+        if (empty($ids[$table]) || fake()->boolean((int) ($chance * 100)) === false) {
+            return null;
+        }
+
+        return fake()->randomElement($ids[$table]);
+    }
+
     public function definition(): array
     {
         $titles = [
@@ -67,7 +84,10 @@ class UnplannedReportFactory extends Factory
             ->inRandomOrder()
             ->firstOrFail();
 
-        $reportedAt = fake()->dateTimeBetween('-30 days', 'now');
+        $reportedAt = fake()->dateTimeBetween(
+            now()->subYear()->startOfDay(),
+            now()->endOfDay()
+        );
 
         return [
             'report_no' => sprintf(
@@ -79,34 +99,44 @@ class UnplannedReportFactory extends Factory
             'title' => fake()->randomElement($titles),
             'description' => fake()->randomElement($descriptions),
 
+            // Master Data
             'unplanned_report_category_id' => $category->id,
             'unplanned_report_status_id' => $status->id,
             'unplanned_report_priority_id' => $priority->id,
 
-            'department_id' => fake()->optional(0.8)->randomElement(
-                $this->randomIds('departments')
+            'department_id' => $this->randomId('departments', 0.8),
+            'work_center_id' => $this->randomId('work_centers', 0.8),
+            'equipment_id' => $this->randomId('equipments', 0.7),
+            'functional_location_id' => $this->randomId('functional_locations', 0.7),
+
+            // Additional Classification
+            'unplanned_report_section_id' => $this->randomId(
+                'unplanned_report_sections',
+                0.8
             ),
 
-            'work_center_id' => fake()->optional(0.8)->randomElement(
-                $this->randomIds('work_centers')
+            'unplanned_report_failure_cause_id' => $this->randomId(
+                'unplanned_report_failure_causes',
+                0.8
             ),
 
-            'equipment_id' => fake()->optional(0.7)->randomElement(
-                $this->randomIds('equipments')
+            'unplanned_report_equipment_type_id' => $this->randomId(
+                'unplanned_report_equipment_types',
+                0.8
             ),
 
-            'functional_location_id' => fake()->optional(0.7)->randomElement(
-                $this->randomIds('functional_locations')
-            ),
+            'machine_id' => $this->randomId('machines', 0.8),
 
+            // Reporter
             'reported_by' => User::query()
                 ->inRandomOrder()
                 ->value('id'),
 
+            // Timestamps
             'reported_at' => $reportedAt,
 
             'completed_at' => $status->code === 'COMPLETED'
-                ? fake()->dateTimeBetween($reportedAt, 'now')
+                ? fake()->dateTimeBetween($reportedAt, now())
                 : null,
         ];
     }

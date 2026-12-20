@@ -32,6 +32,7 @@ use App\Models\UnplannedReportSection;
 use App\Models\UnplannedReportStatus;
 use App\Models\User;
 use App\Models\WorkCenter;
+use App\Services\UnplannedReportAnalyticsService;
 use App\Services\UnplannedReportService;
 use App\Traits\HasPerPagePreference;
 use Illuminate\Http\Request;
@@ -47,7 +48,8 @@ class UnplannedReportController extends Controller
     use HasPerPagePreference;
 
     public function __construct(
-        protected UnplannedReportService $unplannedReportService
+        protected UnplannedReportService $unplannedReportService,
+        protected UnplannedReportAnalyticsService $unplannedReportAnalyticsService,
     ) {}
 
     protected $relation = [
@@ -113,7 +115,7 @@ class UnplannedReportController extends Controller
             ],
 
             'dashboard' => [
-                'stats' => $this->unplannedReportService->getDashboardStats($request),
+                'stats' => $this->unplannedReportAnalyticsService->getDashboardStats($request),
                 'leaderboards' => $this->unplannedReportService->getLeaderboards($request),
             ],
 

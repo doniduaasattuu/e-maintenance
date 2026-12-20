@@ -111,7 +111,14 @@ export default function TableUnplannedReport({ unplannedReports, referenceData }
                                                     )}
                                                 </span>
 
-                                                <span className="text-muted-foreground text-sm">{unplannedReport.category?.name}</span>
+                                                <span
+                                                    className={cn(
+                                                        'text-muted-foreground text-sm',
+                                                        unplannedReport?.category?.code == 'BREAKDOWN' ? 'text-red-600' : undefined,
+                                                    )}
+                                                >
+                                                    {unplannedReport.category?.name}
+                                                </span>
                                             </div>
                                         </TableCell>
 

@@ -16,6 +16,17 @@ import { ChevronRight } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 
+const isActiveRoute = (href: string, pathname: string) => {
+    const route = removeOrigin(href).replace(/\/+$/, '') || '/';
+
+    // Exception: Analytics tidak boleh mengaktifkan Data Table
+    if (route === '/unplanned-reports' && (pathname === '/unplanned-reports/analytics' || pathname.startsWith('/unplanned-reports/analytics/'))) {
+        return false;
+    }
+
+    return pathname === route || pathname.startsWith(`${route}/`);
+};
+
 export function NavMain({ items = [], groupLabel = 'Menu' }: { items: NavItem[]; groupLabel?: string }) {
     const { can, hasAnyRole } = usePermissions();
     const { notifications } = usePage<SharedData>().props;
@@ -49,9 +60,7 @@ export function NavMain({ items = [], groupLabel = 'Menu' }: { items: NavItem[];
                                         <SidebarMenuSub>
                                             {item.subItems.map((subItem) => {
                                                 const shouldRender = !subItem.permission || can[subItem.permission] == true;
-                                                const isActive =
-                                                    window.location.pathname == removeOrigin(subItem.href) ||
-                                                    window.location.pathname.startsWith(removeOrigin(subItem.href));
+                                                const isActive = isActiveRoute(subItem.href, window.location.pathname);
                                                 const finding = removeOrigin(subItem.href).replace('/', '');
 
                                                 return shouldRender ? (
@@ -93,10 +102,7 @@ export function NavMain({ items = [], groupLabel = 'Menu' }: { items: NavItem[];
                         <SidebarMenuItem key={index}>
                             <SidebarMenuButton
                                 asChild
-                                isActive={
-                                    removeOrigin(item.href) == window.location.pathname ||
-                                    window.location.pathname.startsWith(removeOrigin(item.href))
-                                }
+                                isActive={isActiveRoute(item.href, window.location.pathname)}
                                 tooltip={{ children: item.title }}
                             >
                                 <Link href={item.href} prefetch>

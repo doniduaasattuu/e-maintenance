@@ -773,6 +773,7 @@ export interface DashboardUnplannedReportStats {
     total_jobs: number;
     total_completed_jobs: number;
     total_in_progress_jobs: number;
+    total_priority_points: number;
     total_active_technicians: number;
 }
 
@@ -867,4 +868,30 @@ export interface UnplannedReportBreakdown {
     updated_at: string;
 
     unplannedReport?: UnplannedReport;
+}
+
+interface AnalyticsData {
+    stats: DashboardUnplannedReportStats;
+
+    by_category: GroupAnalytics[];
+    by_section: GroupAnalytics[];
+    by_failure_cause: GroupAnalytics[];
+    by_equipment_type: GroupAnalytics[];
+    by_department: GroupAnalytics[];
+    by_machine: GroupAnalytics[];
+
+    monthly_trend: {
+        month: string;
+        total: number;
+    }[];
+
+    filters: {
+        start_date: string;
+        end_date: string;
+    };
+}
+
+interface GroupAnalytics {
+    name: string;
+    total: number;
 }

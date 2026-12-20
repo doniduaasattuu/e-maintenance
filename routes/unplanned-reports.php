@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\UnplannedReportAnalyticsController;
 use App\Http\Controllers\UnplannedReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +31,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         [UnplannedReportController::class, 'complete']
     )
         ->name('unplanned-reports.complete');
+
+    Route::get(
+        'unplanned-reports/analytics',
+        [UnplannedReportAnalyticsController::class, 'index']
+    )->name('unplanned-reports.analytics');
 
     Route::resource('unplanned-reports', UnplannedReportController::class);
 });

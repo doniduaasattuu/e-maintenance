@@ -29,6 +29,7 @@ import usePermissions from '@/hooks/use-permissions';
 import { CommandSeparator } from 'cmdk';
 import { useState } from 'react';
 const strings = UI_STRINGS;
+
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: strings.UNPLANNED_REPORT?.plural ?? 'Unplanned Reports',

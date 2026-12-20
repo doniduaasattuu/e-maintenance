@@ -169,10 +169,21 @@ const mainNavItems: NavItem[] = [
         ],
     },
     {
-        title: strings?.UNPLANNED_REPORT?.label ?? 'Unplanned Report',
-        href: route('unplanned-reports.index'),
+        title: 'Unplanned Report',
+        href: '#',
         icon: Wrench,
-        permission: 'index_unplannedreport',
+        subItems: [
+            {
+                title: 'Data Table',
+                href: route('unplanned-reports.index'),
+                permission: 'index_unplannedreport',
+            },
+            {
+                title: 'Analytics',
+                href: route('unplanned-reports.analytics'),
+                permission: 'index_unplannedreport',
+            },
+        ],
     },
     {
         title: strings?.IMPROVEMENT?.label ?? 'Improvement',
